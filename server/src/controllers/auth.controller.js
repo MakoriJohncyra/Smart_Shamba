@@ -1,6 +1,8 @@
 import {
   registerUser,
-  loginUser
+  loginUser,
+  logoutUser,
+  changePassword,
 } from "../services/auth.service.js";
 
 export async function register(req, res, next) {
@@ -10,7 +12,7 @@ export async function register(req, res, next) {
     return res.status(201).json({
       success: true,
       message: "Account registered successfully",
-      user
+      user,
     });
   } catch (error) {
     next(error);
@@ -27,7 +29,7 @@ export async function login(req, res, next) {
       success: true,
       message: "Login successful",
       token: result.token,
-      user: result.user
+      user: result.user,
     });
   } catch (error) {
     next(error);
@@ -37,6 +39,34 @@ export function getCurrentUser(req, res) {
   return res.status(200).json({
     success: true,
     message: "Authenticated user retrieved successfully",
-    user: req.user
+    user: req.user,
   });
+}
+
+export async function logout(req, res, next) {
+  try {
+    await logoutUser(req.user.user_id);
+
+    return res.status(200).json({
+      success: true,
+      message: "Logged out successfully",
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function updatePassword(req, res, next) {
+  try {
+    const { currentPassword, newPassword } = req.body;
+
+    await changePassword(req.user.user_id, currentPassword, newPassword);
+
+    return res.status(200).json({
+      success: true,
+      message: "Password changed successfully. Please log in again.",
+    });
+  } catch (error) {
+    next(error);
+  }
 }
