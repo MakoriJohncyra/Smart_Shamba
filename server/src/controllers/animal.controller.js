@@ -1,5 +1,5 @@
-
 import { pool } from "../config/db.js";
+import { logAudit } from "../services/audit.service.js";
 
 const validSexes = ["MALE", "FEMALE", "UNKNOWN"];
 
@@ -16,14 +16,14 @@ export async function getAnimals(req, res, next) {
     if (farm_id && !isValidId(farm_id)) {
       return res.status(400).json({
         success: false,
-        message: "Invalid farm ID"
+        message: "Invalid farm ID",
       });
     }
 
     if (!isAdmin && !req.user.farm_id) {
       return res.status(403).json({
         success: false,
-        message: "You are not assigned to a farm"
+        message: "You are not assigned to a farm",
       });
     }
 
@@ -34,25 +34,25 @@ export async function getAnimals(req, res, next) {
         `SELECT * FROM animal
          WHERE farm_id = $1
          ORDER BY created_at DESC`,
-        [farm_id]
+        [farm_id],
       );
     } else if (isAdmin) {
       result = await pool.query(
-        `SELECT * FROM animal ORDER BY created_at DESC`
+        `SELECT * FROM animal ORDER BY created_at DESC`,
       );
     } else {
       result = await pool.query(
         `SELECT * FROM animal
          WHERE farm_id = $1
          ORDER BY created_at DESC`,
-        [req.user.farm_id]
+        [req.user.farm_id],
       );
     }
 
     return res.status(200).json({
       success: true,
       count: result.rows.length,
-      animals: result.rows
+      animals: result.rows,
     });
   } catch (error) {
     next(error);
@@ -67,7 +67,7 @@ export async function getAnimalById(req, res, next) {
     if (!isValidId(id)) {
       return res.status(400).json({
         success: false,
-        message: "Invalid animal ID"
+        message: "Invalid animal ID",
       });
     }
 
@@ -78,19 +78,19 @@ export async function getAnimalById(req, res, next) {
         ? `SELECT * FROM animal WHERE animal_id = $1`
         : `SELECT * FROM animal
            WHERE animal_id = $1 AND farm_id = $2`,
-      isAdmin ? [id] : [id, req.user.farm_id]
+      isAdmin ? [id] : [id, req.user.farm_id],
     );
 
     if (result.rows.length === 0) {
       return res.status(404).json({
         success: false,
-        message: "Animal not found or access denied"
+        message: "Animal not found or access denied",
       });
     }
 
     return res.status(200).json({
       success: true,
-      animal: result.rows[0]
+      animal: result.rows[0],
     });
   } catch (error) {
     next(error);
@@ -100,15 +100,8 @@ export async function getAnimalById(req, res, next) {
 // POST /api/v1/animals
 export async function createAnimal(req, res, next) {
   try {
-    const {
-      farm_id,
-      tag_number,
-      name,
-      species,
-      breed,
-      sex,
-      date_of_birth
-    } = req.body;
+    const { farm_id, tag_number, name, species, breed, sex, date_of_birth } =
+      req.body;
 
     const isAdmin = req.user.role === "ADMINISTRATOR";
 
@@ -120,50 +113,48 @@ export async function createAnimal(req, res, next) {
         success: false,
         message: isAdmin
           ? "A valid farm_id is required"
-          : "You are not assigned to a farm"
+          : "You are not assigned to a farm",
       });
     }
 
     if (!tag_number || !String(tag_number).trim()) {
       return res.status(400).json({
         success: false,
-        message: "Animal tag number is required"
+        message: "Animal tag number is required",
       });
     }
 
     if (String(tag_number).trim().length > 60) {
       return res.status(400).json({
         success: false,
-        message: "Tag number cannot exceed 60 characters"
+        message: "Tag number cannot exceed 60 characters",
       });
     }
 
     if (!species || !String(species).trim()) {
       return res.status(400).json({
         success: false,
-        message: "Animal species is required"
+        message: "Animal species is required",
       });
     }
 
     if (sex && !validSexes.includes(sex)) {
       return res.status(400).json({
         success: false,
-        message: "Sex must be MALE, FEMALE or UNKNOWN"
+        message: "Sex must be MALE, FEMALE or UNKNOWN",
       });
     }
 
     if (
       date_of_birth &&
-      (
-        !/^\d{4}-\d{2}-\d{2}$/.test(date_of_birth) ||
+      (!/^\d{4}-\d{2}-\d{2}$/.test(date_of_birth) ||
         Number.isNaN(Date.parse(`${date_of_birth}T00:00:00Z`)) ||
-        new Date(`${date_of_birth}T00:00:00Z`)
-          .toISOString().slice(0, 10) !== date_of_birth
-      )
+        new Date(`${date_of_birth}T00:00:00Z`).toISOString().slice(0, 10) !==
+          date_of_birth)
     ) {
       return res.status(400).json({
         success: false,
-        message: "Invalid date of birth. Use YYYY-MM-DD"
+        message: "Invalid date of birth. Use YYYY-MM-DD",
       });
     }
 
@@ -179,27 +170,43 @@ export async function createAnimal(req, res, next) {
         String(species).trim(),
         breed?.trim() || null,
         sex || "UNKNOWN",
-        date_of_birth || null
-      ]
+        date_of_birth || null,
+      ],
     );
+    const animal = result.rows[0];
 
+    await logAudit({
+      user_id: req.user.user_id,
+      farm_id: targetFarmId,
+      action: "ANIMAL_CREATED",
+      entity_name: "animal",
+      entity_id: animal.animal_id,
+      details: {
+        tag_number: animal.tag_number,
+        name: animal.name,
+        species: animal.species,
+        breed: animal.breed,
+        sex: animal.sex,
+      },
+      ip_address: req.ip,
+    });
     return res.status(201).json({
       success: true,
       message: "Animal registered successfully",
-      animal: result.rows[0]
+      animal,
     });
   } catch (error) {
     if (error.code === "23505") {
       return res.status(409).json({
         success: false,
-        message: "This tag number is already registered on this farm"
+        message: "This tag number is already registered on this farm",
       });
     }
 
     if (error.code === "23503") {
       return res.status(404).json({
         success: false,
-        message: "The specified farm does not exist"
+        message: "The specified farm does not exist",
       });
     }
 
@@ -215,7 +222,7 @@ export async function updateAnimal(req, res, next) {
     if (!isValidId(id)) {
       return res.status(400).json({
         success: false,
-        message: "Invalid animal ID"
+        message: "Invalid animal ID",
       });
     }
 
@@ -226,7 +233,7 @@ export async function updateAnimal(req, res, next) {
       "breed",
       "sex",
       "date_of_birth",
-      "status"
+      "status",
     ];
 
     const updates = [];
@@ -242,7 +249,7 @@ export async function updateAnimal(req, res, next) {
     if (updates.length === 0) {
       return res.status(400).json({
         success: false,
-        message: "Provide at least one field to update"
+        message: "Provide at least one field to update",
       });
     }
 
@@ -252,49 +259,39 @@ export async function updateAnimal(req, res, next) {
 
       if (
         field === "tag_number" &&
-        (
-          typeof value !== "string" ||
-          !value.trim() ||
-          value.trim().length > 60
-        )
+        (typeof value !== "string" || !value.trim() || value.trim().length > 60)
       ) {
         return res.status(400).json({
           success: false,
-          message: "Provide a valid tag number (maximum 60 characters)"
+          message: "Provide a valid tag number (maximum 60 characters)",
         });
       }
 
-      if (
-        field === "species" &&
-        (typeof value !== "string" || !value.trim())
-      ) {
+      if (field === "species" && (typeof value !== "string" || !value.trim())) {
         return res.status(400).json({
           success: false,
-          message: "Species cannot be empty"
+          message: "Species cannot be empty",
         });
       }
 
       if (field === "sex" && !validSexes.includes(value)) {
         return res.status(400).json({
           success: false,
-          message: "Sex must be MALE, FEMALE or UNKNOWN"
+          message: "Sex must be MALE, FEMALE or UNKNOWN",
         });
       }
 
       if (
         field === "date_of_birth" &&
         value !== null &&
-        (
-          typeof value !== "string" ||
+        (typeof value !== "string" ||
           !/^\d{4}-\d{2}-\d{2}$/.test(value) ||
           Number.isNaN(Date.parse(`${value}T00:00:00Z`)) ||
-          new Date(`${value}T00:00:00Z`)
-            .toISOString().slice(0, 10) !== value
-        )
+          new Date(`${value}T00:00:00Z`).toISOString().slice(0, 10) !== value)
       ) {
         return res.status(400).json({
           success: false,
-          message: "Invalid date of birth. Use YYYY-MM-DD"
+          message: "Invalid date of birth. Use YYYY-MM-DD",
         });
       }
 
@@ -305,22 +302,24 @@ export async function updateAnimal(req, res, next) {
       ) {
         return res.status(400).json({
           success: false,
-          message: `${field} must be text`
+          message: `${field} must be text`,
         });
       }
 
-      if (field === "status" &&
-          (typeof value !== "string" || !value.trim() || value.length > 30)) {
+      if (
+        field === "status" &&
+        (typeof value !== "string" || !value.trim() || value.length > 30)
+      ) {
         return res.status(400).json({
           success: false,
-          message: "Provide a valid animal status"
+          message: "Provide a valid animal status",
         });
       }
     }
 
-    const setClause = updates.map(
-      (field, index) => `${field} = $${index + 1}`
-    ).join(", ");
+    const setClause = updates
+      .map((field, index) => `${field} = $${index + 1}`)
+      .join(", ");
 
     const isAdmin = req.user.role === "ADMINISTRATOR";
 
@@ -343,28 +342,43 @@ export async function updateAnimal(req, res, next) {
         updates[index] === "species" ||
         updates[index] === "name" ||
         updates[index] === "breed"
-          ? value?.trim() ?? null
-          : value
-      )
+          ? (value?.trim() ?? null)
+          : value,
+      ),
     );
 
     if (result.rows.length === 0) {
       return res.status(404).json({
         success: false,
-        message: "Animal not found or access denied"
+        message: "Animal not found or access denied",
       });
     }
+    const animal = result.rows[0];
 
+    await logAudit({
+      user_id: req.user.user_id,
+      farm_id: animal.farm_id,
+      action: "ANIMAL_UPDATED",
+      entity_name: "animal",
+      entity_id: animal.animal_id,
+      details: {
+        updated_fields: updates,
+        updated_values: Object.fromEntries(
+          updates.map((field, index) => [field, animal[field]]),
+        ),
+      },
+      ip_address: req.ip,
+    });
     return res.status(200).json({
       success: true,
       message: "Animal updated successfully",
-      animal: result.rows[0]
+      animal,
     });
   } catch (error) {
     if (error.code === "23505") {
       return res.status(409).json({
         success: false,
-        message: "This tag number is already registered on this farm"
+        message: "This tag number is already registered on this farm",
       });
     }
 
@@ -381,7 +395,7 @@ export async function deleteAnimal(req, res, next) {
     if (!isValidId(id)) {
       return res.status(400).json({
         success: false,
-        message: "Invalid animal ID"
+        message: "Invalid animal ID",
       });
     }
 
@@ -397,20 +411,35 @@ export async function deleteAnimal(req, res, next) {
            SET status = 'INACTIVE'
            WHERE animal_id = $1 AND farm_id = $2
            RETURNING *`,
-      isAdmin ? [id] : [id, req.user.farm_id]
+      isAdmin ? [id] : [id, req.user.farm_id],
     );
 
     if (result.rows.length === 0) {
       return res.status(404).json({
         success: false,
-        message: "Animal not found or access denied"
+        message: "Animal not found or access denied",
       });
     }
+    const animal = result.rows[0];
 
+    await logAudit({
+      user_id: req.user.user_id,
+      farm_id: animal.farm_id,
+      action: "ANIMAL_DEACTIVATED",
+      entity_name: "animal",
+      entity_id: animal.animal_id,
+      details: {
+        tag_number: animal.tag_number,
+        name: animal.name,
+        previous_status: "ACTIVE",
+        new_status: animal.status,
+      },
+      ip_address: req.ip,
+    });
     return res.status(200).json({
       success: true,
       message: "Animal deactivated successfully",
-      animal: result.rows[0]
+      animal,
     });
   } catch (error) {
     next(error);
