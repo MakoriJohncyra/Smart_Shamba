@@ -7,8 +7,7 @@ import {
   updateMilkRecord,
   deleteMilkRecord,
   getMilkProductionSummary,
-  getMilkProductionAnalytics
-
+  getMilkProductionAnalytics,
 } from "../controllers/milk.controller.js";
 
 import { authenticateToken } from "../middleware/auth.middleware.js";
@@ -25,29 +24,26 @@ router.get("/analytics", getMilkProductionAnalytics);
 // Other milk records
 router.get("/", getMilkRecords);
 router.get("/:id", getMilkRecordById);
-// View milk records
-router.get("/", getMilkRecords);
-router.get("/:id", getMilkRecordById);
 
 // Create milk records
 router.post(
   "/",
   allowRoles("ADMINISTRATOR", "FARM_OWNER", "FARM_MANAGER"),
-  createMilkRecord
+  createMilkRecord,
 );
 
 // Update milk records
 router.put(
   "/:id",
   allowRoles("ADMINISTRATOR", "FARM_OWNER", "FARM_MANAGER"),
-  updateMilkRecord
+  updateMilkRecord,
 );
 
 // Delete milk records
 router.delete(
   "/:id",
   allowRoles("ADMINISTRATOR", "FARM_OWNER"),
-  deleteMilkRecord
+  deleteMilkRecord,
 );
 
 export default router;
