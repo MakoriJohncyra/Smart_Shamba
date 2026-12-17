@@ -1,11 +1,13 @@
 import feedRoutes from "./routes/feed.routes.js";
 import express from "express";
 import cors from "cors";
-
 import authRoutes from "./routes/auth.routes.js";
 import farmRoutes from "./routes/farm.routes.js";
 import animalRoutes from "./routes/animal.routes.js";
 import milkRoutes from "./routes/milk.routes.js";
+import breedingRoutes from "./routes/breeding.routes.js";
+import calfRoutes from "./routes/calf.routes.js";
+import healthRoutes from "./routes/health.routes.js";
 
 const app = express();
 
@@ -24,6 +26,10 @@ app.use("/api/v1/farms", farmRoutes);
 app.use("/api/v1/animals", animalRoutes);
 app.use("/api/v1/milk", milkRoutes);
 app.use("/api/v1/feed", feedRoutes);
+app.use("/api/v1/breeding", breedingRoutes);
+app.use("/api/v1/calves", calfRoutes);
+app.use("/api/v1/health", healthRoutes);
+
 // Welcome route
 app.get("/", (req, res) => {
   res.json({
