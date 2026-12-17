@@ -6,7 +6,9 @@ import {
   createMilkRecord,
   updateMilkRecord,
   deleteMilkRecord,
-  getMilkProductionSummary
+  getMilkProductionSummary,
+  getMilkProductionAnalytics
+
 } from "../controllers/milk.controller.js";
 
 import { authenticateToken } from "../middleware/auth.middleware.js";
@@ -18,6 +20,11 @@ const router = express.Router();
 router.use(authenticateToken);
 // View milk production summary
 router.get("/summary", getMilkProductionSummary);
+router.get("/analytics", getMilkProductionAnalytics);
+
+// Other milk records
+router.get("/", getMilkRecords);
+router.get("/:id", getMilkRecordById);
 // View milk records
 router.get("/", getMilkRecords);
 router.get("/:id", getMilkRecordById);

@@ -5,23 +5,61 @@ import { pool } from "../config/db.js";
 export async function getMilkRecords(req, res, next) {
   try {
     const { role, farm_id } = req.user;
+    const { animal_id, start_date, end_date, session } = req.query;
 
-    let query;
-    let values = [];
+    const validDate = (date) => {
+      if (!date) return true;
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return false;
 
-    if (role === "ADMINISTRATOR") {
-      query = `
-        SELECT
-          m.*,
-          a.tag_number,
-          a.name AS animal_name,
-          u.full_name AS recorded_by_name
-        FROM milk_record m
-        JOIN animal a ON m.animal_id = a.animal_id
-        LEFT JOIN "user" u ON m.recorded_by = u.user_id
-        ORDER BY m.record_date DESC, m.milk_record_id DESC
-      `;
-    } else {
+      const parsed = new Date(`${date}T00:00:00Z`);
+
+      return !Number.isNaN(parsed.getTime()) &&
+        parsed.toISOString().slice(0, 10) === date;
+    };
+
+    if (!validDate(start_date) || !validDate(end_date)) {
+      return res.status(400).json({
+        success: false,
+        message: "Dates must use YYYY-MM-DD format"
+      });
+    }
+
+    if (start_date && end_date && start_date > end_date) {
+      return res.status(400).json({
+        success: false,
+        message: "Start date cannot be after end date"
+      });
+    }
+
+    if (
+      animal_id &&
+      (!/^\d+$/.test(animal_id) || Number(animal_id) <= 0)
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid animal ID"
+      });
+    }
+
+    if (
+      session &&
+      !["MORNING", "EVENING", "OTHER"].includes(session)
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid production session"
+      });
+    }
+
+    const conditions = [];
+    const values = [];
+
+    const addCondition = (condition, value) => {
+      values.push(value);
+      conditions.push(condition.replace("?", `$${values.length}`));
+    };
+
+    if (role !== "ADMINISTRATOR") {
       if (!farm_id) {
         return res.status(403).json({
           success: false,
@@ -29,33 +67,61 @@ export async function getMilkRecords(req, res, next) {
         });
       }
 
-      query = `
-        SELECT
-          m.*,
-          a.tag_number,
-          a.name AS animal_name,
-          u.full_name AS recorded_by_name
-        FROM milk_record m
-        JOIN animal a ON m.animal_id = a.animal_id
-        LEFT JOIN "user" u ON m.recorded_by = u.user_id
-        WHERE a.farm_id = $1
-        ORDER BY m.record_date DESC, m.milk_record_id DESC
-      `;
-
-      values = [farm_id];
+      addCondition("a.farm_id = ?", farm_id);
     }
+
+    if (animal_id) {
+      addCondition("m.animal_id = ?", animal_id);
+    }
+
+    if (start_date) {
+      addCondition("m.record_date >= ?", start_date);
+    }
+
+    if (end_date) {
+      addCondition("m.record_date <= ?", end_date);
+    }
+
+    if (session) {
+      addCondition("m.session = ?", session);
+    }
+
+    const whereClause = conditions.length
+      ? `WHERE ${conditions.join(" AND ")}`
+      : "";
+
+    const query = `
+      SELECT
+        m.*,
+        a.tag_number,
+        a.name AS animal_name,
+        u.full_name AS recorded_by_name
+      FROM milk_record m
+      JOIN animal a ON m.animal_id = a.animal_id
+      LEFT JOIN "user" u ON m.recorded_by = u.user_id
+      ${whereClause}
+      ORDER BY m.record_date DESC, m.milk_record_id DESC
+    `;
 
     const result = await pool.query(query, values);
 
     res.status(200).json({
       success: true,
       count: result.rows.length,
+      filters: {
+        animal_id: animal_id || null,
+        start_date: start_date || null,
+        end_date: end_date || null,
+        session: session || null
+      },
       data: result.rows
     });
+
   } catch (error) {
     next(error);
   }
 }
+
 
 // GET a single milk record
 export async function getMilkRecordById(req, res, next) {
@@ -443,3 +509,142 @@ export async function getMilkProductionSummary(req, res, next) {
     next(error);
   }
 }
+
+// GET milk production analytics
+export async function getMilkProductionAnalytics(req, res, next) {
+  try {
+    const { role, farm_id } = req.user;
+    const { start_date, end_date } = req.query;
+
+    const validDate = (date) => {
+      if (!date) return true;
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return false;
+
+      const parsed = new Date(`${date}T00:00:00Z`);
+
+      return !Number.isNaN(parsed.getTime()) &&
+        parsed.toISOString().slice(0, 10) === date;
+    };
+
+    if (!validDate(start_date) || !validDate(end_date)) {
+      return res.status(400).json({
+        success: false,
+        message: "Dates must use YYYY-MM-DD format"
+      });
+    }
+
+    if (start_date && end_date && start_date > end_date) {
+      return res.status(400).json({
+        success: false,
+        message: "Start date cannot be after end date"
+      });
+    }
+
+    if (role !== "ADMINISTRATOR" && !farm_id) {
+      return res.status(403).json({
+        success: false,
+        message: "You are not assigned to a farm"
+      });
+    }
+
+    const values = [start_date || null, end_date || null];
+
+    let farmCondition = "";
+
+    if (role !== "ADMINISTRATOR") {
+      values.push(farm_id);
+      farmCondition = "AND a.farm_id = $3";
+    }
+
+    const filter = `
+      WHERE ($1::date IS NULL OR m.record_date >= $1::date)
+      AND ($2::date IS NULL OR m.record_date <= $2::date)
+      ${farmCondition}
+    `;
+
+    // Overall statistics and average daily production
+    const overallQuery = `
+      WITH daily_totals AS (
+        SELECT
+          m.record_date,
+          SUM(m.quantity_litres) AS daily_total
+        FROM milk_record m
+        JOIN animal a ON m.animal_id = a.animal_id
+        ${filter}
+        GROUP BY m.record_date
+      )
+      SELECT
+        COALESCE(SUM(daily_total), 0) AS total_litres,
+        COUNT(*) AS production_days,
+        COALESCE(AVG(daily_total), 0) AS average_daily_litres
+      FROM daily_totals
+    `;
+
+    // Five highest-producing animals
+    const topAnimalsQuery = `
+      SELECT
+        a.animal_id,
+        a.tag_number,
+        a.name AS animal_name,
+        SUM(m.quantity_litres) AS total_litres,
+        COUNT(DISTINCT m.record_date) AS production_days
+      FROM milk_record m
+      JOIN animal a ON m.animal_id = a.animal_id
+      ${filter}
+      GROUP BY a.animal_id, a.tag_number, a.name
+      ORDER BY total_litres DESC
+      LIMIT 5
+    `;
+
+    // Daily production trend
+    const trendQuery = `
+      SELECT
+        m.record_date,
+        SUM(m.quantity_litres) AS total_litres
+      FROM milk_record m
+      JOIN animal a ON m.animal_id = a.animal_id
+      ${filter}
+      GROUP BY m.record_date
+      ORDER BY m.record_date ASC
+    `;
+
+    // Production grouped by session
+    const sessionQuery = `
+      SELECT
+        COALESCE(m.session, 'UNSPECIFIED') AS session,
+        SUM(m.quantity_litres) AS total_litres,
+        COUNT(*) AS total_records
+      FROM milk_record m
+      JOIN animal a ON m.animal_id = a.animal_id
+      ${filter}
+      GROUP BY m.session
+      ORDER BY total_litres DESC
+    `;
+
+    const [overall, topAnimals, trend, sessions] = await Promise.all([
+      pool.query(overallQuery, values),
+      pool.query(topAnimalsQuery, values),
+      pool.query(trendQuery, values),
+      pool.query(sessionQuery, values)
+    ]);
+
+    res.status(200).json({
+      success: true,
+      filters: {
+        start_date: start_date || null,
+        end_date: end_date || null
+      },
+      analytics: {
+        ...overall.rows[0],
+        highest_producing_animal: topAnimals.rows[0] || null
+      },
+      top_producing_animals: topAnimals.rows,
+      daily_production_trend: trend.rows,
+      production_by_session: sessions.rows
+    });
+
+  } catch (error) {
+    next(error);
+  }
+}
+
