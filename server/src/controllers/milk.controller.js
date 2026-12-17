@@ -1,5 +1,19 @@
-
 import { pool } from "../config/db.js";
+import { logAudit } from "../services/audit.service.js";
+function isValidProductionDate(date) {
+  if (!date) return true;
+
+  if (typeof date !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+    return false;
+  }
+
+  const parsed = new Date(`${date}T00:00:00Z`);
+
+  return (
+    !Number.isNaN(parsed.getTime()) &&
+    parsed.toISOString().slice(0, 10) === date
+  );
+}
 
 // GET all milk records
 export async function getMilkRecords(req, res, next) {
@@ -13,41 +27,37 @@ export async function getMilkRecords(req, res, next) {
 
       const parsed = new Date(`${date}T00:00:00Z`);
 
-      return !Number.isNaN(parsed.getTime()) &&
-        parsed.toISOString().slice(0, 10) === date;
+      return (
+        !Number.isNaN(parsed.getTime()) &&
+        parsed.toISOString().slice(0, 10) === date
+      );
     };
 
     if (!validDate(start_date) || !validDate(end_date)) {
       return res.status(400).json({
         success: false,
-        message: "Dates must use YYYY-MM-DD format"
+        message: "Dates must use YYYY-MM-DD format",
       });
     }
 
     if (start_date && end_date && start_date > end_date) {
       return res.status(400).json({
         success: false,
-        message: "Start date cannot be after end date"
+        message: "Start date cannot be after end date",
       });
     }
 
-    if (
-      animal_id &&
-      (!/^\d+$/.test(animal_id) || Number(animal_id) <= 0)
-    ) {
+    if (animal_id && (!/^\d+$/.test(animal_id) || Number(animal_id) <= 0)) {
       return res.status(400).json({
         success: false,
-        message: "Invalid animal ID"
+        message: "Invalid animal ID",
       });
     }
 
-    if (
-      session &&
-      !["MORNING", "EVENING", "OTHER"].includes(session)
-    ) {
+    if (session && !["MORNING", "EVENING", "OTHER"].includes(session)) {
       return res.status(400).json({
         success: false,
-        message: "Invalid production session"
+        message: "Invalid production session",
       });
     }
 
@@ -63,7 +73,7 @@ export async function getMilkRecords(req, res, next) {
       if (!farm_id) {
         return res.status(403).json({
           success: false,
-          message: "You are not assigned to a farm"
+          message: "You are not assigned to a farm",
         });
       }
 
@@ -112,16 +122,14 @@ export async function getMilkRecords(req, res, next) {
         animal_id: animal_id || null,
         start_date: start_date || null,
         end_date: end_date || null,
-        session: session || null
+        session: session || null,
       },
-      data: result.rows
+      data: result.rows,
     });
-
   } catch (error) {
     next(error);
   }
 }
-
 
 // GET a single milk record
 export async function getMilkRecordById(req, res, next) {
@@ -148,7 +156,7 @@ export async function getMilkRecordById(req, res, next) {
       if (!farm_id) {
         return res.status(403).json({
           success: false,
-          message: "You are not assigned to a farm"
+          message: "You are not assigned to a farm",
         });
       }
 
@@ -161,13 +169,13 @@ export async function getMilkRecordById(req, res, next) {
     if (result.rows.length === 0) {
       return res.status(404).json({
         success: false,
-        message: "Milk record not found"
+        message: "Milk record not found",
       });
     }
 
     res.status(200).json({
       success: true,
-      data: result.rows[0]
+      data: result.rows[0],
     });
   } catch (error) {
     next(error);
@@ -177,51 +185,68 @@ export async function getMilkRecordById(req, res, next) {
 // CREATE a milk record
 export async function createMilkRecord(req, res, next) {
   try {
-    const { animal_id, record_date, session, quantity_litres, notes } = req.body;
+    const { animal_id, record_date, session, quantity_litres, notes } =
+      req.body;
     const { user_id, role, farm_id } = req.user;
 
     if (!animal_id || quantity_litres === undefined) {
       return res.status(400).json({
         success: false,
-        message: "Animal ID and milk quantity are required"
+        message: "Animal ID and milk quantity are required",
       });
     }
-
-    if (!Number.isFinite(Number(quantity_litres)) || Number(quantity_litres) < 0) {
+    if (!isValidProductionDate(record_date)) {
       return res.status(400).json({
         success: false,
-        message: "Milk quantity must be a valid non-negative number"
+        message: "Invalid production date. Use YYYY-MM-DD format",
       });
     }
-
     if (
-      session &&
-      !["MORNING", "EVENING", "OTHER"].includes(session)
+      !Number.isFinite(Number(quantity_litres)) ||
+      Number(quantity_litres) <= 0 ||
+      Number(quantity_litres) > 99999999.99 ||
+      !/^\d+(\.\d{1,2})?$/.test(String(quantity_litres))
     ) {
       return res.status(400).json({
         success: false,
-        message: "Session must be MORNING, EVENING or OTHER"
+        message:
+          "Quantity must be greater than zero, have at most two decimal places, and not exceed 99,999,999.99 litres",
+      });
+    }
+
+    if (session && !["MORNING", "EVENING", "OTHER"].includes(session)) {
+      return res.status(400).json({
+        success: false,
+        message: "Session must be MORNING, EVENING or OTHER",
       });
     }
 
     const animalResult = await pool.query(
-      "SELECT animal_id, farm_id FROM animal WHERE animal_id = $1",
-      [animal_id]
+      "SELECT animal_id, farm_id, status FROM animal WHERE animal_id = $1",
+      [animal_id],
     );
 
     if (animalResult.rows.length === 0) {
       return res.status(404).json({
         success: false,
-        message: "Animal not found"
+        message: "Animal not found",
       });
     }
-
+    if (animalResult.rows[0].status !== "ACTIVE") {
+      return res.status(400).json({
+        success: false,
+        message: "Cannot record milk production for an inactive animal",
+      });
+    }
     const animal = animalResult.rows[0];
 
-    if (role !== "ADMINISTRATOR" && Number(animal.farm_id) !== Number(farm_id)) {
+    if (
+      role !== "ADMINISTRATOR" &&
+      Number(animal.farm_id) !== Number(farm_id)
+    ) {
       return res.status(403).json({
         success: false,
-        message: "You cannot record milk for an animal outside your farm"
+        message: "You cannot record milk for an animal outside your farm",
       });
     }
 
@@ -236,16 +261,40 @@ export async function createMilkRecord(req, res, next) {
         record_date || null,
         session || null,
         quantity_litres,
-        notes || null
-      ]
+        notes || null,
+      ],
     );
-
+    await logAudit({
+      user_id,
+      farm_id: req.user.farm_id,
+      action: "MILK_RECORD_CREATED",
+      entity_name: "milk_record",
+      entity_id: result.rows[0].milk_record_id,
+      details: {
+        animal_id,
+        record_date: result.rows[0].record_date,
+        session: result.rows[0].session,
+        quantity_litres: result.rows[0].quantity_litres,
+      },
+      ip_address: req.ip,
+    });
     res.status(201).json({
       success: true,
       message: "Milk production recorded successfully",
-      data: result.rows[0]
+      data: result.rows[0],
     });
   } catch (error) {
+    if (
+      error.code === "23505" &&
+      error.constraint === "unique_animal_milk_session"
+    ) {
+      return res.status(409).json({
+        success: false,
+        message:
+          "A milk record already exists for this animal, date and session",
+      });
+    }
+
     next(error);
   }
 }
@@ -255,29 +304,40 @@ export async function updateMilkRecord(req, res, next) {
   try {
     const { id } = req.params;
     const { role, farm_id } = req.user;
-    const { animal_id, record_date, session, quantity_litres, notes } = req.body;
+    const { animal_id, record_date, session, quantity_litres, notes } =
+      req.body;
 
     const existingResult = await pool.query(
       `SELECT m.*, a.farm_id
        FROM milk_record m
        JOIN animal a ON m.animal_id = a.animal_id
        WHERE m.milk_record_id = $1`,
-      [id]
+      [id],
     );
 
     if (existingResult.rows.length === 0) {
       return res.status(404).json({
         success: false,
-        message: "Milk record not found"
+        message: "Milk record not found",
       });
     }
 
     const existing = existingResult.rows[0];
 
-    if (role !== "ADMINISTRATOR" && Number(existing.farm_id) !== Number(farm_id)) {
+    if (
+      role !== "ADMINISTRATOR" &&
+      Number(existing.farm_id) !== Number(farm_id)
+    ) {
       return res.status(403).json({
         success: false,
-        message: "You cannot update this milk record"
+        message: "You cannot update this milk record",
+      });
+    }
+    // Validate production date
+    if (record_date !== undefined && !isValidProductionDate(record_date)) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid production date. Use YYYY-MM-DD format",
       });
     }
 
@@ -286,7 +346,7 @@ export async function updateMilkRecord(req, res, next) {
     if (animal_id !== undefined) {
       const animalResult = await pool.query(
         "SELECT farm_id FROM animal WHERE animal_id = $1",
-        [newAnimalId]
+        [newAnimalId],
       );
 
       if (
@@ -296,29 +356,32 @@ export async function updateMilkRecord(req, res, next) {
       ) {
         return res.status(400).json({
           success: false,
-          message: "Invalid animal for this farm"
+          message: "Invalid animal for this farm",
         });
       }
     }
 
     const newQuantity = quantity_litres ?? existing.quantity_litres;
 
-    if (!Number.isFinite(Number(newQuantity)) || Number(newQuantity) < 0) {
+    if (
+      !Number.isFinite(Number(newQuantity)) ||
+      Number(newQuantity) <= 0 ||
+      Number(newQuantity) > 99999999.99 ||
+      !/^\d+(\.\d{1,2})?$/.test(String(newQuantity))
+    ) {
       return res.status(400).json({
         success: false,
-        message: "Milk quantity must be a valid non-negative number"
+        message:
+          "Quantity must be greater than zero, have at most two decimal places, and not exceed 99,999,999.99 litres",
       });
     }
 
     const newSession = session ?? existing.session;
 
-    if (
-      newSession &&
-      !["MORNING", "EVENING", "OTHER"].includes(newSession)
-    ) {
+    if (newSession && !["MORNING", "EVENING", "OTHER"].includes(newSession)) {
       return res.status(400).json({
         success: false,
-        message: "Invalid milk production session"
+        message: "Invalid milk production session",
       });
     }
 
@@ -337,16 +400,50 @@ export async function updateMilkRecord(req, res, next) {
         newSession,
         newQuantity,
         notes ?? existing.notes,
-        id
-      ]
+        id,
+      ],
     );
-
+    await logAudit({
+      user_id: req.user.user_id,
+      farm_id: req.user.farm_id,
+      action: "MILK_RECORD_UPDATED",
+      entity_name: "milk_record",
+      entity_id: result.rows[0].milk_record_id,
+      details: {
+        previous: {
+          animal_id: existing.animal_id,
+          record_date: existing.record_date,
+          session: existing.session,
+          quantity_litres: existing.quantity_litres,
+          notes: existing.notes,
+        },
+        updated: {
+          animal_id: result.rows[0].animal_id,
+          record_date: result.rows[0].record_date,
+          session: result.rows[0].session,
+          quantity_litres: result.rows[0].quantity_litres,
+          notes: result.rows[0].notes,
+        },
+      },
+      ip_address: req.ip,
+    });
     res.status(200).json({
       success: true,
       message: "Milk record updated successfully",
-      data: result.rows[0]
+      data: result.rows[0],
     });
   } catch (error) {
+    if (
+      error.code === "23505" &&
+      error.constraint === "unique_animal_milk_session"
+    ) {
+      return res.status(409).json({
+        success: false,
+        message:
+          "A milk record already exists for this animal, date and session",
+      });
+    }
+
     next(error);
   }
 }
@@ -364,7 +461,7 @@ export async function deleteMilkRecord(req, res, next) {
       if (!farm_id) {
         return res.status(403).json({
           success: false,
-          message: "You are not assigned to a farm"
+          message: "You are not assigned to a farm",
         });
       }
 
@@ -383,13 +480,23 @@ export async function deleteMilkRecord(req, res, next) {
     if (result.rows.length === 0) {
       return res.status(404).json({
         success: false,
-        message: "Milk record not found"
+        message: "Milk record not found",
       });
     }
-
+    await logAudit({
+      user_id: req.user.user_id,
+      farm_id: req.user.farm_id,
+      action: "MILK_RECORD_DELETED",
+      entity_name: "milk_record",
+      entity_id: result.rows[0].milk_record_id,
+      details: {
+        deleted_by: req.user.user_id,
+      },
+      ip_address: req.ip,
+    });
     res.status(200).json({
       success: true,
-      message: "Milk record deleted successfully"
+      message: "Milk record deleted successfully",
     });
   } catch (error) {
     next(error);
@@ -409,28 +516,30 @@ export async function getMilkProductionSummary(req, res, next) {
 
       const parsed = new Date(`${date}T00:00:00Z`);
 
-      return !Number.isNaN(parsed.getTime()) &&
-        parsed.toISOString().slice(0, 10) === date;
+      return (
+        !Number.isNaN(parsed.getTime()) &&
+        parsed.toISOString().slice(0, 10) === date
+      );
     };
 
     if (!isValidDate(start_date) || !isValidDate(end_date)) {
       return res.status(400).json({
         success: false,
-        message: "Dates must use the YYYY-MM-DD format"
+        message: "Dates must use the YYYY-MM-DD format",
       });
     }
 
     if (start_date && end_date && start_date > end_date) {
       return res.status(400).json({
         success: false,
-        message: "Start date cannot be after end date"
+        message: "Start date cannot be after end date",
       });
     }
 
     if (role !== "ADMINISTRATOR" && !farm_id) {
       return res.status(403).json({
         success: false,
-        message: "You are not assigned to a farm"
+        message: "You are not assigned to a farm",
       });
     }
 
@@ -491,20 +600,19 @@ export async function getMilkProductionSummary(req, res, next) {
     const [overall, animals, daily] = await Promise.all([
       pool.query(overallQuery, values),
       pool.query(animalQuery, values),
-      pool.query(dailyQuery, values)
+      pool.query(dailyQuery, values),
     ]);
 
     res.status(200).json({
       success: true,
       filters: {
         start_date: start_date || null,
-        end_date: end_date || null
+        end_date: end_date || null,
       },
       summary: overall.rows[0],
       production_by_animal: animals.rows,
-      daily_production: daily.rows
+      daily_production: daily.rows,
     });
-
   } catch (error) {
     next(error);
   }
@@ -522,28 +630,30 @@ export async function getMilkProductionAnalytics(req, res, next) {
 
       const parsed = new Date(`${date}T00:00:00Z`);
 
-      return !Number.isNaN(parsed.getTime()) &&
-        parsed.toISOString().slice(0, 10) === date;
+      return (
+        !Number.isNaN(parsed.getTime()) &&
+        parsed.toISOString().slice(0, 10) === date
+      );
     };
 
     if (!validDate(start_date) || !validDate(end_date)) {
       return res.status(400).json({
         success: false,
-        message: "Dates must use YYYY-MM-DD format"
+        message: "Dates must use YYYY-MM-DD format",
       });
     }
 
     if (start_date && end_date && start_date > end_date) {
       return res.status(400).json({
         success: false,
-        message: "Start date cannot be after end date"
+        message: "Start date cannot be after end date",
       });
     }
 
     if (role !== "ADMINISTRATOR" && !farm_id) {
       return res.status(403).json({
         success: false,
-        message: "You are not assigned to a farm"
+        message: "You are not assigned to a farm",
       });
     }
 
@@ -625,26 +735,24 @@ export async function getMilkProductionAnalytics(req, res, next) {
       pool.query(overallQuery, values),
       pool.query(topAnimalsQuery, values),
       pool.query(trendQuery, values),
-      pool.query(sessionQuery, values)
+      pool.query(sessionQuery, values),
     ]);
 
     res.status(200).json({
       success: true,
       filters: {
         start_date: start_date || null,
-        end_date: end_date || null
+        end_date: end_date || null,
       },
       analytics: {
         ...overall.rows[0],
-        highest_producing_animal: topAnimals.rows[0] || null
+        highest_producing_animal: topAnimals.rows[0] || null,
       },
       top_producing_animals: topAnimals.rows,
       daily_production_trend: trend.rows,
-      production_by_session: sessions.rows
+      production_by_session: sessions.rows,
     });
-
   } catch (error) {
     next(error);
   }
 }
-

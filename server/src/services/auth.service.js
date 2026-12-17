@@ -10,7 +10,7 @@ export async function registerUser(userData) {
   // 1. Check whether the email already exists
   const existingUser = await pool.query(
     'SELECT user_id FROM "user" WHERE email = $1',
-    [email.toLowerCase()]
+    [email.toLowerCase()],
   );
 
   if (existingUser.rows.length > 0) {
@@ -28,13 +28,7 @@ export async function registerUser(userData) {
       (full_name, email, phone, password_hash, role)
      VALUES ($1, $2, $3, $4, $5)
      RETURNING user_id, full_name, email, phone, role, is_active, created_at`,
-    [
-      full_name,
-      email.toLowerCase(),
-      phone || null,
-      passwordHash,
-      "FARM_OWNER"
-    ]
+    [full_name, email.toLowerCase(), phone || null, passwordHash, "FARM_OWNER"],
   );
 
   // 4. Return the created user
@@ -45,10 +39,10 @@ export async function loginUser(email, password) {
   // 1. Find the user by email
   const result = await pool.query(
     `SELECT user_id, farm_id, full_name, email,
-            password_hash, role, is_active
-     FROM "user"
-     WHERE email = $1`,
-    [email.toLowerCase()]
+       password_hash, role, is_active, token_version
+FROM "user"
+WHERE email = $1`,
+    [email.toLowerCase()],
   );
 
   const user = result.rows[0];
@@ -68,10 +62,7 @@ export async function loginUser(email, password) {
   }
 
   // 4. Compare the submitted password with the stored hash
-  const passwordMatch = await bcrypt.compare(
-    password,
-    user.password_hash
-  );
+  const passwordMatch = await bcrypt.compare(password, user.password_hash);
 
   if (!passwordMatch) {
     const error = new Error("Invalid email or password");
@@ -90,8 +81,60 @@ export async function loginUser(email, password) {
       farm_id: user.farm_id,
       full_name: user.full_name,
       email: user.email,
-      role: user.role
-    }
+      role: user.role,
+    },
   };
 }
 
+export async function logoutUser(userId) {
+  await pool.query(
+    `UPDATE "user"
+     SET token_version = token_version + 1
+     WHERE user_id = $1`,
+    [userId],
+  );
+
+  return true;
+}
+
+export async function changePassword(userId, currentPassword, newPassword) {
+  // 1. Retrieve the user's current password hash
+  const result = await pool.query(
+    `SELECT password_hash
+     FROM "user"
+     WHERE user_id = $1`,
+    [userId],
+  );
+
+  if (result.rows.length === 0) {
+    const error = new Error("User account not found");
+    error.statusCode = 404;
+    throw error;
+  }
+
+  // 2. Verify the current password
+  const passwordMatch = await bcrypt.compare(
+    currentPassword,
+    result.rows[0].password_hash,
+  );
+
+  if (!passwordMatch) {
+    const error = new Error("Current password is incorrect");
+    error.statusCode = 400;
+    throw error;
+  }
+
+  // 3. Hash the new password
+  const newPasswordHash = await bcrypt.hash(newPassword, SALT_ROUNDS);
+
+  // 4. Update password and invalidate existing tokens
+  await pool.query(
+    `UPDATE "user"
+     SET password_hash = $1,
+         token_version = token_version + 1
+     WHERE user_id = $2`,
+    [newPasswordHash, userId],
+  );
+
+  return true;
+}

@@ -1,4 +1,3 @@
-
 import { body } from "express-validator";
 
 export const registerValidation = [
@@ -33,7 +32,7 @@ export const registerValidation = [
     .matches(/[a-z]/)
     .withMessage("Password must contain a lowercase letter")
     .matches(/[0-9]/)
-    .withMessage("Password must contain a number")
+    .withMessage("Password must contain a number"),
 ];
 export const loginValidation = [
   body("email")
@@ -44,7 +43,29 @@ export const loginValidation = [
     .withMessage("Please provide a valid email address")
     .normalizeEmail(),
 
-  body("password")
+  body("password").notEmpty().withMessage("Password is required"),
+];
+
+export const changePasswordValidation = [
+  body("currentPassword")
     .notEmpty()
-    .withMessage("Password is required")
+    .withMessage("Current password is required"),
+
+  body("newPassword")
+    .notEmpty()
+    .withMessage("New password is required")
+    .isLength({ min: 8 })
+    .withMessage("New password must be at least 8 characters")
+    .matches(/[A-Z]/)
+    .withMessage("New password must contain an uppercase letter")
+    .matches(/[a-z]/)
+    .withMessage("New password must contain a lowercase letter")
+    .matches(/[0-9]/)
+    .withMessage("New password must contain a number")
+    .custom((value, { req }) => {
+      if (value === req.body.currentPassword) {
+        throw new Error("New password must be different from current password");
+      }
+      return true;
+    }),
 ];
