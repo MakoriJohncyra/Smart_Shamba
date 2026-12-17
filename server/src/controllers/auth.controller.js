@@ -33,3 +33,10 @@ export async function login(req, res, next) {
     next(error);
   }
 }
+export function getCurrentUser(req, res) {
+  return res.status(200).json({
+    success: true,
+    message: "Authenticated user retrieved successfully",
+    user: req.user
+  });
+}

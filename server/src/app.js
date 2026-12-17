@@ -1,6 +1,7 @@
 import authRoutes from "./routes/auth.routes.js";
 import express from "express";
 import cors from "cors";
+import farmRoutes from "./routes/farm.routes.js";
 
 const app = express();
 
@@ -27,5 +28,6 @@ app.get("/api/v1/health", (req, res) => {
     message: "Smart Shamba API is operational"
   });
 });
+app.use("/api/v1/farms", farmRoutes);
 
 export default app;
