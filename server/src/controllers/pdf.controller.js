@@ -12,12 +12,14 @@ const exportReport = (reportFunction, title) => {
   return async (req, res, next) => {
     try {
       let reportData;
+      let statusCode = 200;
 
-      // Capture the JSON response produced by the report controller
       const mockRes = {
-        status() {
+        status(code) {
+          statusCode = code;
           return this;
         },
+
         json(response) {
           reportData = response;
           return this;
@@ -26,14 +28,25 @@ const exportReport = (reportFunction, title) => {
 
       await reportFunction(req, mockRes, next);
 
-      if (!reportData || !reportData.success) {
+      // Handle errors returned by the report controller
+      if (statusCode >= 400) {
+        return res.status(statusCode).json(reportData);
+      }
+
+      // Ensure report data was generated
+      if (!reportData) {
         return res.status(500).json({
           success: false,
-          message: "Unable to generate report.",
+          message: "No report data returned.",
         });
       }
 
-      generatePDF(res, title, reportData.data);
+      // Support both response structures:
+      // { success: true, data: {...} }
+      // { farm_overview: [...] }
+      const data = reportData.data ?? reportData;
+
+      generatePDF(res, title, data);
     } catch (error) {
       next(error);
     }
@@ -42,25 +55,25 @@ const exportReport = (reportFunction, title) => {
 
 export const exportFarmOverviewPDF = exportReport(
   getFarmOverview,
-  "Farm Overview Report"
+  "Farm Overview Report",
 );
 
 export const exportAnimalPopulationPDF = exportReport(
   getAnimalPopulationReport,
-  "Animal Population Report"
+  "Animal Population Report",
 );
 
 export const exportMilkProductionPDF = exportReport(
   getMilkProductionReport,
-  "Milk Production Report"
+  "Milk Production Report",
 );
 
 export const exportFeedConsumptionPDF = exportReport(
   getFeedConsumptionReport,
-  "Feed Consumption Report"
+  "Feed Consumption Report",
 );
 
 export const exportHealthVaccinationPDF = exportReport(
   getHealthVaccinationReport,
-  "Health and Vaccination Report"
+  "Health and Vaccination Report",
 );
