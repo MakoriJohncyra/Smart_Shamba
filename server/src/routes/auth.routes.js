@@ -6,6 +6,7 @@ import {
   getCurrentUser,
   logout,
   updatePassword,
+  googleAuth,
 } from "../controllers/auth.controller.js";
 
 import {
@@ -23,6 +24,7 @@ router.post("/register", registerValidation, validate, register);
 router.post("/login", loginValidation, validate, login);
 router.get("/me", authenticateToken, getCurrentUser);
 router.post("/logout", authenticateToken, logout);
+router.post("/google",googleAuth);
 router.put(
   "/change-password",
   authenticateToken,

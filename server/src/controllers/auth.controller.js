@@ -1,5 +1,6 @@
 import {
   registerUser,
+  googleLogin,
   loginUser,
   logoutUser,
   changePassword,
@@ -65,6 +66,29 @@ export async function updatePassword(req, res, next) {
     return res.status(200).json({
       success: true,
       message: "Password changed successfully. Please log in again.",
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+export async function googleAuth(req, res, next) {
+  try {
+    const { idToken } = req.body;
+
+    if (!idToken) {
+      return res.status(400).json({
+        success: false,
+        message: "Google ID token is required.",
+      });
+    }
+
+    const result = await googleLogin(idToken);
+
+    return res.status(200).json({
+      success: true,
+      message: "Google authentication successful.",
+      token: result.token,
+      user: result.user,
     });
   } catch (error) {
     next(error);

@@ -1,8 +1,11 @@
 import { generateToken } from "../utils/generateToken.js";
 import bcrypt from "bcrypt";
 import { pool } from "../config/db.js";
+import { OAuth2Client } from "google-auth-library";
+import crypto from "crypto";
 
 const SALT_ROUNDS = 12;
+const googleClient = new OAuth2Client(process.env.GOOGLE_CLIENT_ID);
 
 export async function registerUser(userData) {
   const { full_name, email, phone, password } = userData;
@@ -137,4 +140,88 @@ export async function changePassword(userId, currentPassword, newPassword) {
   );
 
   return true;
+}
+export async function googleLogin(idToken) {
+  // 1. Verify Google ID token
+  const ticket = await googleClient.verifyIdToken({
+    idToken,
+    audience: process.env.GOOGLE_CLIENT_ID,
+  });
+
+  const payload = ticket.getPayload();
+
+  if (!payload || !payload.sub || !payload.email || !payload.email_verified) {
+    const error = new Error("Invalid or unverified Google account.");
+    error.statusCode = 401;
+    throw error;
+  }
+
+  const googleId = payload.sub;
+  const email = payload.email.toLowerCase();
+  const fullName = payload.name || email.split("@")[0];
+
+  // 2. Find account using Google ID
+  let result = await pool.query(
+    `SELECT user_id, farm_id, full_name, email,
+            role, is_active, token_version
+     FROM "user"
+     WHERE google_id = $1`,
+    [googleId]
+  );
+
+  let user = result.rows[0];
+
+  // 3. If Google ID is not registered, check email
+  if (!user) {
+    const existingAccount = await pool.query(
+      `SELECT user_id
+       FROM "user"
+       WHERE email = $1`,
+      [email]
+    );
+
+    if (existingAccount.rows.length > 0) {
+      const error = new Error(
+        "An account with this email already exists. Sign in using your password first."
+      );
+      error.statusCode = 409;
+      throw error;
+    }
+
+    // 4. Create new Google account
+    const randomPassword = crypto.randomBytes(32).toString("hex");
+    const passwordHash = await bcrypt.hash(randomPassword, SALT_ROUNDS);
+
+    result = await pool.query(
+      `INSERT INTO "user"
+        (full_name, email, password_hash, role, google_id)
+       VALUES ($1, $2, $3, $4, $5)
+       RETURNING user_id, farm_id, full_name, email,
+                 role, is_active, token_version`,
+      [fullName, email, passwordHash, "FARM_OWNER", googleId]
+    );
+
+    user = result.rows[0];
+  }
+
+  // 5. Reject inactive accounts
+  if (!user.is_active) {
+    const error = new Error("Your account is inactive.");
+    error.statusCode = 403;
+    throw error;
+  }
+
+  // 6. Generate existing Smart Shamba JWT
+  const token = generateToken(user);
+
+  return {
+    token,
+    user: {
+      user_id: user.user_id,
+      farm_id: user.farm_id,
+      full_name: user.full_name,
+      email: user.email,
+      role: user.role,
+    },
+  };
 }
