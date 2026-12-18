@@ -10,6 +10,8 @@ import calfRoutes from "./routes/calf.routes.js";
 import healthRoutes from "./routes/health.routes.js";
 import vaccinationRoutes from "./routes/vaccination.routes.js"
 import growthRoutes from "./routes/growth.routes.js";
+import financeRoutes from "./routes/finance.routes.js";
+import salesRoutes from "./routes/sales.routes.js";
 
 const app = express();
 
@@ -33,6 +35,9 @@ app.use("/api/v1/calves", calfRoutes);
 app.use("/api/v1/health", healthRoutes);
 app.use("/api/v1/vaccinations", vaccinationRoutes);
 app.use("/api/v1/growth" , growthRoutes);
+app.use("/api/v1/finance", financeRoutes);
+app.use("/api/v1/sales", salesRoutes);
+
 // Welcome route
 app.get("/", (req, res) => {
   res.json({
