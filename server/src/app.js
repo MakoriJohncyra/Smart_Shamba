@@ -8,7 +8,7 @@ import milkRoutes from "./routes/milk.routes.js";
 import breedingRoutes from "./routes/breeding.routes.js";
 import calfRoutes from "./routes/calf.routes.js";
 import healthRoutes from "./routes/health.routes.js";
-
+import vaccinationRoutes from "./routes/vaccination.routes.js"
 const app = express();
 
 // Middleware
@@ -29,7 +29,7 @@ app.use("/api/v1/feed", feedRoutes);
 app.use("/api/v1/breeding", breedingRoutes);
 app.use("/api/v1/calves", calfRoutes);
 app.use("/api/v1/health", healthRoutes);
-
+app.use("/api/v1/vaccinations", vaccinationRoutes);
 // Welcome route
 app.get("/", (req, res) => {
   res.json({
