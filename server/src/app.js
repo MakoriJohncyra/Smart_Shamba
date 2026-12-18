@@ -12,6 +12,7 @@ import vaccinationRoutes from "./routes/vaccination.routes.js"
 import growthRoutes from "./routes/growth.routes.js";
 import financeRoutes from "./routes/finance.routes.js";
 import salesRoutes from "./routes/sales.routes.js";
+import notificationRoutes from "./routes/notification.routes.js";
 
 const app = express();
 
@@ -37,6 +38,7 @@ app.use("/api/v1/vaccinations", vaccinationRoutes);
 app.use("/api/v1/growth" , growthRoutes);
 app.use("/api/v1/finance", financeRoutes);
 app.use("/api/v1/sales", salesRoutes);
+app.use("/api/v1/notifications", notificationRoutes);
 
 // Welcome route
 app.get("/", (req, res) => {
