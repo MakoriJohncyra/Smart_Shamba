@@ -8,6 +8,13 @@ import milkRoutes from "./routes/milk.routes.js";
 import breedingRoutes from "./routes/breeding.routes.js";
 import calfRoutes from "./routes/calf.routes.js";
 import healthRoutes from "./routes/health.routes.js";
+import vaccinationRoutes from "./routes/vaccination.routes.js"
+import growthRoutes from "./routes/growth.routes.js";
+import financeRoutes from "./routes/finance.routes.js";
+import salesRoutes from "./routes/sales.routes.js";
+import notificationRoutes from "./routes/notification.routes.js";
+import reportRoutes from "./routes/reports.routes.js";
+import excelRoutes from "./routes/excel.routes.js";
 
 const app = express();
 
@@ -29,7 +36,13 @@ app.use("/api/v1/feed", feedRoutes);
 app.use("/api/v1/breeding", breedingRoutes);
 app.use("/api/v1/calves", calfRoutes);
 app.use("/api/v1/health", healthRoutes);
-
+app.use("/api/v1/vaccinations", vaccinationRoutes);
+app.use("/api/v1/growth" , growthRoutes);
+app.use("/api/v1/finance", financeRoutes);
+app.use("/api/v1/sales", salesRoutes);
+app.use("/api/v1/notifications", notificationRoutes);
+app.use("/api/v1/reports", reportRoutes);
+app.use("/api/v1/excel", excelRoutes);
 // Welcome route
 app.get("/", (req, res) => {
   res.json({
