@@ -13,6 +13,8 @@ import growthRoutes from "./routes/growth.routes.js";
 import financeRoutes from "./routes/finance.routes.js";
 import salesRoutes from "./routes/sales.routes.js";
 import notificationRoutes from "./routes/notification.routes.js";
+import reportRoutes from "./routes/reports.routes.js";
+import excelRoutes from "./routes/excel.routes.js";
 
 const app = express();
 
@@ -39,7 +41,8 @@ app.use("/api/v1/growth" , growthRoutes);
 app.use("/api/v1/finance", financeRoutes);
 app.use("/api/v1/sales", salesRoutes);
 app.use("/api/v1/notifications", notificationRoutes);
-
+app.use("/api/v1/reports", reportRoutes);
+app.use("/api/v1/excel", excelRoutes);
 // Welcome route
 app.get("/", (req, res) => {
   res.json({
