@@ -149,4 +149,4 @@ export default function Sidebar({ open, onClose, onLogout }) {
       </aside>
     </>
   );
-
+}

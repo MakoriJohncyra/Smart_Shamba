@@ -71,4 +71,4 @@ export default function DashboardHeader({ user, onMenuClick }) {
       </div>
     </header>
   );
-
+}
