@@ -1,6 +1,6 @@
-
 import { pool } from "../config/db.js";
 import { logAudit } from "../services/audit.service.js";
+import { sendSms } from "../services/sms.service.js";
 
 export async function getNotifications(req, res, next) {
   try {
@@ -60,8 +60,10 @@ export async function getNotifications(req, res, next) {
 
       const parsed = new Date(`${date}T00:00:00Z`);
 
-      return !Number.isNaN(parsed.getTime()) &&
-        parsed.toISOString().slice(0, 10) === date;
+      return (
+        !Number.isNaN(parsed.getTime()) &&
+        parsed.toISOString().slice(0, 10) === date
+      );
     };
 
     if (start_date !== undefined) {
@@ -116,7 +118,7 @@ export async function getNotifications(req, res, next) {
       `SELECT COUNT(*)::INTEGER AS total
        FROM notification n
        ${whereClause}`,
-      values
+      values,
     );
 
     const result = await pool.query(
@@ -134,7 +136,7 @@ export async function getNotifications(req, res, next) {
        ORDER BY n.created_at DESC, n.notification_id DESC
        LIMIT $${values.length + 1}
        OFFSET $${values.length + 2}`,
-      [...values, limitNumber, offset]
+      [...values, limitNumber, offset],
     );
 
     res.status(200).json({
@@ -143,10 +145,55 @@ export async function getNotifications(req, res, next) {
         total: countResult.rows[0].total,
         page: pageNumber,
         limit: limitNumber,
-        total_pages: Math.ceil(
-          countResult.rows[0].total / limitNumber
-        ),
+        total_pages: Math.ceil(countResult.rows[0].total / limitNumber),
       },
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+export async function getNotificationById(req, res, next) {
+  try {
+    const { id } = req.params;
+
+    if (!/^\d+$/.test(id)) {
+      return res.status(400).json({
+        message: "Invalid notification ID.",
+      });
+    }
+
+    const values = [id];
+
+    let query = `
+      SELECT
+        n.notification_id,
+        n.user_id,
+        n.farm_id,
+        n.title,
+        n.message,
+        n.channel,
+        n.is_read,
+        n.created_at
+      FROM notification n
+      WHERE n.notification_id = $1
+    `;
+
+    // Non-administrators can only access their own notifications
+    if (req.user.role !== "ADMINISTRATOR") {
+      query += " AND n.user_id = $2";
+      values.push(req.user.user_id);
+    }
+
+    const result = await pool.query(query, values);
+
+    if (result.rows.length === 0) {
+      return res.status(404).json({
+        message: "Notification not found.",
+      });
+    }
+
+    res.status(200).json({
+      notification: result.rows[0],
     });
   } catch (error) {
     next(error);
@@ -155,14 +202,8 @@ export async function getNotifications(req, res, next) {
 
 export async function createNotification(req, res, next) {
   try {
-    const {
-      user_id,
-      farm_id,
-      title,
-      message,
-      channel = "IN_APP",
-    } = req.body;
-
+    const { user_id, farm_id, title, message, channel = "IN_APP" } = req.body;
+    let recipientPhone = null;
     // Validate title
     if (
       typeof title !== "string" ||
@@ -223,7 +264,7 @@ export async function createNotification(req, res, next) {
 
       const farmResult = await pool.query(
         `SELECT farm_id FROM farm WHERE farm_id = $1`,
-        [targetFarmId]
+        [targetFarmId],
       );
 
       if (farmResult.rows.length === 0) {
@@ -242,11 +283,11 @@ export async function createNotification(req, res, next) {
       }
 
       const userResult = await pool.query(
-        `SELECT user_id, farm_id, is_active
-         FROM "user"
-         WHERE user_id = $1`,
-        [targetUserId]
-      );
+  `SELECT user_id, farm_id, is_active, phone
+   FROM "user"
+   WHERE user_id = $1`,
+  [targetUserId],
+);
 
       if (userResult.rows.length === 0) {
         return res.status(404).json({
@@ -255,12 +296,31 @@ export async function createNotification(req, res, next) {
       }
 
       const recipient = userResult.rows[0];
-
+      recipientPhone = recipient.phone;
       if (!recipient.is_active) {
         return res.status(400).json({
           message: "Cannot notify an inactive user.",
         });
       }
+      if (channel === "SMS") {
+  if (!targetUserId) {
+    return res.status(400).json({
+      message: "SMS notifications require a specific recipient user_id.",
+    });
+  }
+
+  if (!recipientPhone) {
+    return res.status(400).json({
+      message: "The recipient does not have a registered phone number.",
+    });
+  }
+
+  if (!/^\+[1-9]\d{7,14}$/.test(recipientPhone)) {
+    return res.status(400).json({
+      message: "Recipient phone number must use international format, e.g. +254712345678.",
+    });
+  }
+}
 
       if (
         targetFarmId !== null &&
@@ -281,27 +341,74 @@ export async function createNotification(req, res, next) {
       }
     }
 
-    const result = await pool.query(
-      `INSERT INTO notification (
-         user_id,
-         farm_id,
-         title,
-         message,
-         channel
-       )
-       VALUES ($1, $2, $3, $4, $5)
+    const insertResult = await pool.query(
+  `INSERT INTO notification (
+    user_id,
+    farm_id,
+    title,
+    message,
+    channel,
+    delivery_status
+  )
+  VALUES ($1, $2, $3, $4, $5, $6)
+  RETURNING *`,
+  [
+    targetUserId,
+    targetFarmId,
+    title,
+    message,
+    channel,
+    channel === "SMS" ? "PENDING" : "NOT_REQUIRED",
+  ]
+);
+
+let notification = insertResult.rows[0];
+if (channel === "SMS") {
+  try {
+    const smsResponse = await sendSms(
+      recipientPhone,
+      notification.message
+    );
+
+    const recipient = smsResponse?.SMSMessageData?.Recipients?.[0];
+
+    if (!recipient || Number(recipient.statusCode) !== 101) {
+      throw new Error(
+        recipient?.status || "Africa's Talking did not accept the SMS."
+      );
+    }
+
+    const updateResult = await pool.query(
+      `UPDATE notification
+       SET delivery_status = 'SENT',
+           provider_message_id = $1,
+           sent_at = NOW(),
+           delivery_error = NULL
+       WHERE notification_id = $2
        RETURNING *`,
       [
-        targetUserId,
-        targetFarmId,
-        title.trim(),
-        message.trim(),
-        channel,
+        recipient.messageId || null,
+        notification.notification_id,
       ]
     );
 
-    const notification = result.rows[0];
+    notification = updateResult.rows[0];
+  } catch (smsError) {
+    const updateResult = await pool.query(
+      `UPDATE notification
+       SET delivery_status = 'FAILED',
+           delivery_error = $1
+       WHERE notification_id = $2
+       RETURNING *`,
+      [
+        smsError.message || "SMS delivery failed.",
+        notification.notification_id,
+      ]
+    );
 
+    notification = updateResult.rows[0];
+  }
+}
     await logAudit({
       user_id: req.user.user_id,
       farm_id: notification.farm_id,

@@ -1,4 +1,3 @@
-
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
@@ -392,4 +391,4 @@ export default function AuthPage() {
       </footer>
     </main>
   );
-}
+

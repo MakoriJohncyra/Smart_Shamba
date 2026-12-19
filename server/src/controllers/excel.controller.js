@@ -32,14 +32,16 @@ const exportReport = (reportFunction, title) => {
         return res.status(reportStatus).json(reportData);
       }
 
-      if (!reportData || !reportData.success) {
+      if (!reportData) {
         return res.status(500).json({
           success: false,
-          message: "Unable to generate Excel report.",
+          message: "No report data returned.",
         });
       }
 
-      await generateExcel(res, title, reportData.data);
+      const data = reportData.data ?? reportData;
+
+      await generateExcel(res, title, data);
     } catch (error) {
       next(error);
     }

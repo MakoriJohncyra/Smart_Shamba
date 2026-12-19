@@ -3,7 +3,10 @@
   "version": "1.0.0",
   "private": true,
   "description": "Smart Shamba - Group 20, University of Eldoret",
-  "workspaces": ["client", "server"],
+  "workspaces": [
+    "client",
+    "server"
+  ],
   "scripts": {
     "dev": "concurrently \"npm run dev --workspace client\" \"npm run dev --workspace server\"",
     "dev:client": "npm run dev --workspace client",
@@ -13,5 +16,8 @@
   },
   "devDependencies": {
     "concurrently": "^9.1.2"
+  },
+  "dependencies": {
+    "axios": "^1.22.0"
   }
 }

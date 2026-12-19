@@ -1,4 +1,3 @@
-
 import { NavLink } from "react-router-dom";
 import {
   FiHome,
@@ -38,4 +37,3 @@ export default function MobileNavigation() {
       })}
     </nav>
   );
-}

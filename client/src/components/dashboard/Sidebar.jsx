@@ -1,4 +1,3 @@
-
 import { NavLink } from "react-router-dom";
 import {
   FiHome,
@@ -150,4 +149,4 @@ export default function Sidebar({ open, onClose, onLogout }) {
       </aside>
     </>
   );
-}
+
