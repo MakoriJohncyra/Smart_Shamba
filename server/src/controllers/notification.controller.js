@@ -2,6 +2,7 @@
 import { pool } from "../config/db.js";
 import { logAudit } from "../services/audit.service.js";
 
+// GET ALL NOTIFICATIONS
 export async function getNotifications(req, res, next) {
   try {
     const {
@@ -21,14 +22,10 @@ export async function getNotifications(req, res, next) {
       conditions.push(condition.replace("?", `$${values.length}`));
     };
 
-    // Restrict notifications to the authenticated user
-    if (req.user.role === "ADMINISTRATOR") {
-      // Administrators can view all notifications
-    } else {
+    if (req.user.role !== "ADMINISTRATOR") {
       addCondition("n.user_id = ?", req.user.user_id);
     }
 
-    // Filter by read status
     if (is_read !== undefined) {
       if (!["true", "false"].includes(is_read)) {
         return res.status(400).json({
@@ -39,7 +36,6 @@ export async function getNotifications(req, res, next) {
       addCondition("n.is_read = ?", is_read === "true");
     }
 
-    // Filter by notification channel
     if (channel !== undefined) {
       const validChannels = ["IN_APP", "SMS", "EMAIL"];
 
@@ -52,7 +48,6 @@ export async function getNotifications(req, res, next) {
       addCondition("n.channel = ?", channel);
     }
 
-    // Validate dates
     const isValidDate = (date) => {
       if (typeof date !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
         return false;
@@ -90,7 +85,6 @@ export async function getNotifications(req, res, next) {
       });
     }
 
-    // Validate pagination
     const pageNumber = Number(page);
     const limitNumber = Number(limit);
 
@@ -153,6 +147,55 @@ export async function getNotifications(req, res, next) {
   }
 }
 
+// GET ONE NOTIFICATION BY ID
+export async function getNotificationById(req, res, next) {
+  try {
+    const { id } = req.params;
+
+    if (!/^\d+$/.test(id)) {
+      return res.status(400).json({
+        message: "Invalid notification ID.",
+      });
+    }
+
+    const values = [id];
+
+    let query = `
+      SELECT
+        notification_id,
+        user_id,
+        farm_id,
+        title,
+        message,
+        channel,
+        is_read,
+        created_at
+      FROM notification
+      WHERE notification_id = $1
+    `;
+
+    if (req.user.role !== "ADMINISTRATOR") {
+      query += " AND user_id = $2";
+      values.push(req.user.user_id);
+    }
+
+    const result = await pool.query(query, values);
+
+    if (result.rows.length === 0) {
+      return res.status(404).json({
+        message: "Notification not found.",
+      });
+    }
+
+    res.status(200).json({
+      notification: result.rows[0],
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
+// CREATE NOTIFICATION
 export async function createNotification(req, res, next) {
   try {
     const {
@@ -163,7 +206,6 @@ export async function createNotification(req, res, next) {
       channel = "IN_APP",
     } = req.body;
 
-    // Validate title
     if (
       typeof title !== "string" ||
       !title.trim() ||
@@ -174,14 +216,12 @@ export async function createNotification(req, res, next) {
       });
     }
 
-    // Validate message
     if (typeof message !== "string" || !message.trim()) {
       return res.status(400).json({
         message: "Notification message is required.",
       });
     }
 
-    // Validate channel
     const validChannels = ["IN_APP", "SMS", "EMAIL"];
 
     if (!validChannels.includes(channel)) {
@@ -193,7 +233,6 @@ export async function createNotification(req, res, next) {
     let targetFarmId = farm_id ?? req.user.farm_id ?? null;
     let targetUserId = user_id ?? null;
 
-    // Non-administrators can only notify users within their own farm
     if (req.user.role !== "ADMINISTRATOR") {
       if (!req.user.farm_id) {
         return res.status(403).json({
@@ -213,7 +252,6 @@ export async function createNotification(req, res, next) {
       targetFarmId = req.user.farm_id;
     }
 
-    // Validate farm ID
     if (targetFarmId !== null) {
       if (!/^\d+$/.test(String(targetFarmId))) {
         return res.status(400).json({
@@ -222,7 +260,7 @@ export async function createNotification(req, res, next) {
       }
 
       const farmResult = await pool.query(
-        `SELECT farm_id FROM farm WHERE farm_id = $1`,
+        "SELECT farm_id FROM farm WHERE farm_id = $1",
         [targetFarmId]
       );
 
@@ -233,7 +271,6 @@ export async function createNotification(req, res, next) {
       }
     }
 
-    // Validate recipient
     if (targetUserId !== null) {
       if (!/^\d+$/.test(String(targetUserId))) {
         return res.status(400).json({
@@ -324,6 +361,8 @@ export async function createNotification(req, res, next) {
     next(error);
   }
 }
+
+// MARK ONE NOTIFICATION AS READ
 export async function markNotificationAsRead(req, res, next) {
   try {
     const { id } = req.params;
@@ -379,6 +418,8 @@ export async function markNotificationAsRead(req, res, next) {
     next(error);
   }
 }
+
+// MARK ALL NOTIFICATIONS AS READ
 export async function markAllNotificationsAsRead(req, res, next) {
   try {
     const { user_id } = req.body;
@@ -411,7 +452,6 @@ export async function markAllNotificationsAsRead(req, res, next) {
 
     const result = await pool.query(query, values);
 
-    // Record the operation in the audit log
     if (result.rows.length > 0) {
       await logAudit({
         user_id: req.user.user_id,
@@ -434,6 +474,8 @@ export async function markAllNotificationsAsRead(req, res, next) {
     next(error);
   }
 }
+
+// GET UNREAD NOTIFICATION COUNT
 export async function getUnreadNotificationCount(req, res, next) {
   try {
     const { user_id } = req.query;
@@ -471,6 +513,8 @@ export async function getUnreadNotificationCount(req, res, next) {
     next(error);
   }
 }
+
+// DELETE NOTIFICATION
 export async function deleteNotification(req, res, next) {
   try {
     const { id } = req.params;
