@@ -36,4 +36,4 @@ export const logoutUser = async () => {
 export const createFarm = async (farmData) => {
   const response = await api.post("/farms", farmData);
   return response.data;
-
+};

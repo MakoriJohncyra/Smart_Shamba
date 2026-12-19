@@ -16,24 +16,25 @@ const navigation = [
 ];
 
 export default function MobileNavigation() {
-  return (
-    <nav className="mobile-bottom-navigation">
-      {navigation.map((item) => {
-        const Icon = item.icon;
+    return (
+        <nav className="mobile-bottom-navigation">
+            {navigation.map((item) => {
+                const Icon = item.icon;
 
-        return (
-          <NavLink
-            key={item.path}
-            to={item.path}
-            end={item.path === "/dashboard"}
-            className={({ isActive }) =>
-              `mobile-nav-item ${isActive ? "active" : ""}`
-            }
-          >
-            <Icon size={21} />
-            <span>{item.name}</span>
-          </NavLink>
-        );
-      })}
-    </nav>
-  );
+                return (
+                    <NavLink
+                        key={item.path}
+                        to={item.path}
+                        end={item.path === "/dashboard"}
+                        className={({ isActive }) =>
+                            `mobile-nav-item ${isActive ? "active" : ""}`
+                        }
+                    >
+                        <Icon size={21} />
+                        <span>{item.name}</span>
+                    </NavLink>
+                );
+            })}
+        </nav>
+    );
+}
