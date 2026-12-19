@@ -16,10 +16,10 @@ const navigation = [
 ];
 
 export default function MobileNavigation() {
-  return (
-    <nav className="mobile-bottom-navigation">
-      {navigation.map((item) => {
-        const Icon = item.icon;
+    return (
+        <nav className="mobile-bottom-navigation">
+            {navigation.map((item) => {
+                const Icon = item.icon;
 
         return (
           <NavLink
