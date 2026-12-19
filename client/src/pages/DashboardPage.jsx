@@ -1,3 +1,4 @@
+
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
@@ -57,6 +58,7 @@ export default function DashboardPage() {
   };
 
   const animals = dashboardData?.animals || [];
+
   const activeAnimals = animals.filter(
     (animal) => animal.status === "ACTIVE"
   );
@@ -147,7 +149,9 @@ export default function DashboardPage() {
               onClick={loadDashboard}
               disabled={loading}
             >
-              <FiRefreshCw className={loading ? "refresh-spinning" : ""} />
+              <FiRefreshCw
+                className={loading ? "refresh-spinning" : ""}
+              />
               Refresh
             </button>
           </section>
@@ -171,7 +175,10 @@ export default function DashboardPage() {
                   const Icon = stat.icon;
 
                   return (
-                    <article className="dashboard-stat-card" key={stat.title}>
+                    <article
+                      className="dashboard-stat-card"
+                      key={stat.title}
+                    >
                       <div className="stat-card-top">
                         <div className="stat-icon">
                           <Icon size={22} />
@@ -210,7 +217,9 @@ export default function DashboardPage() {
                     </div>
 
                     <div>
-                      <strong>{animals.length - activeAnimals.length}</strong>
+                      <strong>
+                        {animals.length - activeAnimals.length}
+                      </strong>
                       <span>Other statuses</span>
                     </div>
                   </div>
@@ -220,7 +229,9 @@ export default function DashboardPage() {
                   <div className="dashboard-panel-header">
                     <div>
                       <h3>Top Milk Producers</h3>
-                      <p>Animals with the highest recorded production</p>
+                      <p>
+                        Animals with the highest recorded production
+                      </p>
                     </div>
                     <FiDroplet size={21} />
                   </div>
@@ -279,52 +290,51 @@ export default function DashboardPage() {
                   <div className="production-trend-list">
                     {dashboardData.milkTrend
                       .slice(-7)
-                      .map((record, index) => (
-                        <div className="production-trend-row" key={index}>
-                          <span>
-                            {new Date(record.record_date).toLocaleDateString(
-                              "en-KE",
-                              {
+                      .map((record, index) => {
+                        const maxProduction = Math.max(
+                          ...dashboardData.milkTrend.map((item) =>
+                            Number(item.total_litres || 0)
+                          ),
+                          1
+                        );
+
+                        const percentage =
+                          (Number(record.total_litres || 0) /
+                            maxProduction) *
+                          100;
+
+                        return (
+                          <div
+                            className="production-trend-row"
+                            key={index}
+                          >
+                            <span>
+                              {new Date(
+                                record.record_date
+                              ).toLocaleDateString("en-KE", {
                                 day: "numeric",
                                 month: "short",
-                              }
-                            )}
-                          </span>
+                              })}
+                            </span>
 
-                          <div className="production-trend-track">
-                            <div
-                              className="production-trend-fill"
-                              style={{
-                                width: `${
-                                  Math.max(
-                                    ...dashboardData.milkTrend.map((item) =>
-                                      Number(item.total_litres || 0)
-                                    ),
-                                    1
-                                  ) === 0
-                                    ? 0
-                                    : (Number(record.total_litres || 0) /
-                                        Math.max(
-                                          ...dashboardData.milkTrend.map(
-                                            (item) =>
-                                              Number(item.total_litres || 0)
-                                          ),
-                                          1
-                                        )) *
-                                      100
-                                }%`,
-                              }}
-                            />
+                            <div className="production-trend-track">
+                              <div
+                                className="production-trend-fill"
+                                style={{
+                                  width: `${percentage}%`,
+                                }}
+                              />
+                            </div>
+
+                            <strong>
+                              {formatNumber(
+                                Number(record.total_litres || 0)
+                              )}{" "}
+                              L
+                            </strong>
                           </div>
-
-                          <strong>
-                            {formatNumber(
-                              Number(record.total_litres || 0)
-                            )}{" "}
-                            L
-                          </strong>
-                        </div>
-                      ))}
+                        );
+                      })}
                   </div>
                 ) : (
                   <div className="dashboard-empty">
@@ -340,4 +350,4 @@ export default function DashboardPage() {
       </main>
     </div>
   );
-
+}
