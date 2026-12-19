@@ -59,16 +59,16 @@ export default function DashboardHeader({ user, onMenuClick }) {
                 <div className="topbar-profile">
                     <div className="profile-avatar">{initials}</div>
 
-                    <div className="profile-details">
-                        <strong>{user?.full_name || "Farm User"}</strong>
-                        <span>
-                            {user?.role?.replaceAll("_", " ") || "USER"}
-                        </span>
-                    </div>
+          <div className="profile-details">
+            <strong>{user?.full_name || "Farm User"}</strong>
+            <span>
+              {user?.role?.replaceAll("_", " ") || "USER"}
+            </span>
+          </div>
 
-                    <FiChevronDown className="profile-chevron" size={17} />
-                </div>
-            </div>
-        </header>
-    );
+          <FiChevronDown className="profile-chevron" size={17} />
+        </div>
+      </div>
+    </header>
+  );
 }
