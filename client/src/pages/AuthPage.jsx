@@ -391,4 +391,4 @@ export default function AuthPage() {
       </footer>
     </main>
   );
-}
+

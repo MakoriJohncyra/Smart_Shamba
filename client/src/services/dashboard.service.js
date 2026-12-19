@@ -36,4 +36,6 @@ export const getDashboardData = async () => {
 
     feedByType: feedSummaryResponse.data.consumption_by_feed_type || [],
   };
+
 };
+
