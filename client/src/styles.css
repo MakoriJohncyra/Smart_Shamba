@@ -1783,9 +1783,7 @@ button {
   }
 }
 
-/* =========================================
-   HERD MANAGEMENT - ADD ANIMAL MODAL
-========================================= */
+/*HERD MANAGEMENT - ADD ANIMAL MODAL*/
 
 .herd-modal-overlay {
   position: fixed;
