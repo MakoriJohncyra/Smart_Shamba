@@ -3560,3 +3560,128 @@ button {
     font-size: 18px;
   }
 }
+.staff-content {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.staff-invite-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  padding: 20px;
+  background: #ffffff;
+  border: 1px solid #e4ebe4;
+  border-radius: 12px;
+}
+
+.staff-invite-form > div:first-child {
+  grid-column: 1 / -1;
+}
+
+.staff-invite-form h3 {
+  margin: 0 0 6px;
+}
+
+.staff-invite-form p {
+  margin: 0;
+  color: #667267;
+  font-size: 13px;
+}
+
+.staff-invite-form label,
+.staff-farm-selector {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  color: #344238;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.staff-invite-form input,
+.staff-invite-form select,
+.staff-farm-selector select,
+.staff-actions select,
+.herd-table select {
+  min-height: 44px;
+  padding: 9px 11px;
+  color: #243329;
+  background: #fbfcfb;
+  border: 1px solid #dce5dc;
+  border-radius: 8px;
+}
+
+.staff-invite-form button {
+  align-self: end;
+}
+
+.staff-farm-selector {
+  max-width: 360px;
+}
+
+.staff-status {
+  display: inline-flex;
+  padding: 5px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.staff-status.active {
+  color: #176b35;
+  background: #eaf7ed;
+}
+
+.staff-status.invited {
+  color: #765410;
+  background: #fff5d9;
+}
+
+.staff-status.deactivated {
+  color: #8b3030;
+  background: #fff0f0;
+}
+
+.staff-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.staff-actions button {
+  min-height: 36px;
+  padding: 7px 10px;
+  color: #08752f;
+  background: transparent;
+  border: 1px solid #c9d9cc;
+  border-radius: 7px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.staff-actions button.danger {
+  color: #a42c2c;
+  border-color: #efd0d0;
+}
+
+.staff-actions button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.staff-invite-form input:focus-visible,
+.staff-invite-form select:focus-visible,
+.staff-farm-selector select:focus-visible,
+.staff-actions button:focus-visible,
+.staff-actions select:focus-visible {
+  outline: 3px solid rgba(8, 117, 47, 0.25);
+  outline-offset: 2px;
+}
+
+@media (max-width: 750px) {
+  .staff-invite-form {
+    grid-template-columns: 1fr;
+  }
+}

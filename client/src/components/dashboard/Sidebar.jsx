@@ -1,4 +1,3 @@
-
 import { NavLink } from "react-router-dom";
 import {
   FiHome,
@@ -18,7 +17,8 @@ import {
   FiX,
   FiSun,
 } from "react-icons/fi";
-
+import { useAuth } from "../../context/AuthContext";
+import { hasPermission, PERMISSIONS } from "../../utils/permissions";
 const navigation = [
   {
     title: "MAIN MENU",
@@ -36,21 +36,22 @@ const navigation = [
     items: [
       { name: "Sales & Expenses", path: "/finances", icon: FiDollarSign },
       { name: "Sales Records", path: "/sales", icon: FiShoppingBag },
-      { name: "Staff & Roles", path: "/staff", icon: FiUserCheck },
+      {
+        name: "Staff & Roles",
+        path: "/staff",
+        icon: FiUserCheck,
+        permission: PERMISSIONS.MANAGE_STAFF,
+      },
       { name: "Reports & Analytics", path: "/reports", icon: FiBarChart2 },
     ],
   },
 ];
 
 export default function Sidebar({ open, onClose, onLogout }) {
+  const { user } = useAuth();
   return (
     <>
-      {open && (
-        <div
-          className="sidebar-overlay"
-          onClick={onClose}
-        />
-      )}
+      {open && <div className="sidebar-overlay" onClick={onClose} />}
 
       <aside className={`dashboard-sidebar ${open ? "sidebar-open" : ""}`}>
         <div className="sidebar-brand">
@@ -88,24 +89,29 @@ export default function Sidebar({ open, onClose, onLogout }) {
             <div className="sidebar-nav-group" key={group.title}>
               <p className="sidebar-group-title">{group.title}</p>
 
-              {group.items.map((item) => {
-                const Icon = item.icon;
+              {group.items
+                .filter(
+                  (item) =>
+                    !item.permission || hasPermission(user, item.permission),
+                )
+                .map((item) => {
+                  const Icon = item.icon;
 
-                return (
-                  <NavLink
-                    key={item.path}
-                    to={item.path}
-                    end={item.path === "/dashboard"}
-                    className={({ isActive }) =>
-                      `sidebar-nav-link ${isActive ? "active" : ""}`
-                    }
-                    onClick={onClose}
-                  >
-                    <Icon size={19} />
-                    <span>{item.name}</span>
-                  </NavLink>
-                );
-              })}
+                  return (
+                    <NavLink
+                      key={item.path}
+                      to={item.path}
+                      end={item.path === "/dashboard"}
+                      className={({ isActive }) =>
+                        `sidebar-nav-link ${isActive ? "active" : ""}`
+                      }
+                      onClick={onClose}
+                    >
+                      <Icon size={19} />
+                      <span>{item.name}</span>
+                    </NavLink>
+                  );
+                })}
             </div>
           ))}
         </nav>
@@ -129,30 +135,19 @@ export default function Sidebar({ open, onClose, onLogout }) {
             <span>Settings</span>
           </NavLink>
 
-          <NavLink
-            to="/help"
-            className="sidebar-nav-link"
-            onClick={onClose}
-          >
+          <NavLink to="/help" className="sidebar-nav-link" onClick={onClose}>
             <FiHelpCircle size={19} />
             <span>Help & Support</span>
           </NavLink>
 
-          <button
-            type="button"
-            className="sidebar-logout"
-            onClick={onLogout}
-          >
+          <button type="button" className="sidebar-logout" onClick={onLogout}>
             <FiLogOut size={19} />
             <span>Sign Out</span>
           </button>
         </div>
 
-        <div className="sidebar-version">
-          Smart Shamba · Group 20
-        </div>
+        <div className="sidebar-version">Smart Shamba · Group 20</div>
       </aside>
     </>
   );
 }
-

@@ -17,6 +17,7 @@ export const PERMISSIONS = Object.freeze({
   UPDATE_ANIMAL: "animal:update",
   DELETE_ANIMAL: "animal:delete",
   MANAGE_USERS: "users:manage",
+  MANAGE_STAFF: "staff:manage",
 });
 
 const STANDARD_VIEW_PERMISSIONS = [
@@ -36,6 +37,7 @@ const ROLE_PERMISSIONS = {
     PERMISSIONS.CREATE_ANIMAL,
     PERMISSIONS.UPDATE_ANIMAL,
     PERMISSIONS.DELETE_ANIMAL,
+    PERMISSIONS.MANAGE_STAFF,
   ],
 
   [ROLES.FARM_MANAGER]: [

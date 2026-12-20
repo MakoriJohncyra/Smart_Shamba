@@ -92,3 +92,56 @@ export async function sendPasswordResetEmail({
     `,
   });
 }
+export async function sendStaffInvitationEmail({
+  to,
+  fullName,
+  farmName,
+  role,
+  invitationUrl,
+}) {
+  const fromAddress =
+    process.env.SMTP_FROM || process.env.SMTP_USER;
+
+  const safeName = escapeHtml(fullName);
+  const safeFarm = escapeHtml(farmName);
+  const safeRole = escapeHtml(role.replaceAll("_", " "));
+  const safeUrl = escapeHtml(invitationUrl);
+
+  await getTransporter().sendMail({
+    from: `"Smart Shamba" <${fromAddress}>`,
+    to,
+    subject: `Invitation to join ${farmName} on Smart Shamba`,
+    text: [
+      `Hello ${fullName},`,
+      "",
+      `You have been invited to join ${farmName} as ${role.replaceAll("_", " ")}.`,
+      "",
+      `Accept the invitation and create your password: ${invitationUrl}`,
+      "",
+      "This invitation expires in 48 hours and can only be used once.",
+      "",
+      "If you were not expecting this invitation, you can ignore this email.",
+    ].join("\n"),
+    html: `
+      <div style="font-family:Arial,sans-serif;line-height:1.6;color:#243329">
+        <h2>Your Smart Shamba invitation</h2>
+        <p>Hello ${safeName},</p>
+        <p>
+          You have been invited to join <strong>${safeFarm}</strong>
+          as <strong>${safeRole}</strong>.
+        </p>
+        <p>
+          <a
+            href="${safeUrl}"
+            style="display:inline-block;padding:12px 18px;background:#08752f;color:#ffffff;text-decoration:none;border-radius:6px"
+          >
+            Accept invitation
+          </a>
+        </p>
+        <p>Or open this link:</p>
+        <p><a href="${safeUrl}">${safeUrl}</a></p>
+        <p>This invitation expires in 48 hours and can only be used once.</p>
+      </div>
+    `,
+  });
+}

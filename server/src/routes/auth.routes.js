@@ -10,7 +10,8 @@ import {
   forgotPassword,
   resetPassword,
 } from "../controllers/auth.controller.js";
-
+import { acceptInvitation } from "../controllers/auth.controller.js";
+import { acceptInvitationValidation } from "../validators/staff.validator.js";
 import {
   registerValidation,
   loginValidation,
@@ -49,6 +50,12 @@ router.put(
   changePasswordValidation,
   validate,
   updatePassword,
+);
+router.post(
+  "/accept-invitation",
+  acceptInvitationValidation,
+  validate,
+  acceptInvitation,
 );
 
 export default router;

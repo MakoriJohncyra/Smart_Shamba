@@ -9,6 +9,18 @@ const api = axios.create({
 });
 
 // Attach authentication token to requests.
+api.interceptors.request.use(
+  (config) => {
+    const token = sessionStorage.getItem("smart_shamba_token");
+
+    if (token) {
+      config.headers.Authorization = `Bearer ${token}`;
+    }
+
+    return config;
+  },
+  (error) => Promise.reject(error),
+);
 api.interceptors.response.use(
   (response) => response,
   (error) => {

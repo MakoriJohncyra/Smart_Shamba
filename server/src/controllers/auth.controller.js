@@ -9,6 +9,7 @@ import {
   requestPasswordReset,
   resetPasswordWithToken,
 } from "../services/password-reset.service.js";
+import { acceptStaffInvitation } from "../services/staff.service.js";
 
 export async function register(req, res, next) {
   try {
@@ -123,6 +124,31 @@ export async function resetPassword(req, res, next) {
       success: true,
       message:
         "Password reset successfully. Please sign in with your new password.",
+    });
+  } catch (error) {
+    if (error.statusCode === 400) {
+      return res.status(400).json({
+        success: false,
+        message: error.message,
+      });
+    }
+
+    next(error);
+  }
+}
+
+export async function acceptInvitation(req, res, next) {
+  try {
+    await acceptStaffInvitation(
+      req.body.token,
+      req.body.password,
+      req.ip,
+    );
+
+    return res.status(200).json({
+      success: true,
+      message:
+        "Invitation accepted. You can now sign in with your email and new password.",
     });
   } catch (error) {
     if (error.statusCode === 400) {

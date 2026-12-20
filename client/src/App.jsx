@@ -15,6 +15,8 @@ import ReportsPage from "./pages/ReportsPage";
 import ErrorPage from "./pages/ErrorPage";
 import ProtectedRoute from "./components/ProtectedRoute";
 import { PERMISSIONS } from "./utils/permissions";
+import StaffPage from "./pages/StaffPage";
+import AcceptInvitationPage from "./pages/AcceptInvitationPage";
 
 export default function App() {
   return (
@@ -27,6 +29,10 @@ export default function App() {
         <Route path="/forgot-password" element={<ForgotPasswordPage />} />
 
         <Route path="/reset-password" element={<ResetPasswordPage />} />
+        <Route
+  path="/accept-invitation"
+  element={<AcceptInvitationPage />}
+/>
 
         {/* Authenticated error pages */}
         <Route element={<ProtectedRoute />}>
@@ -81,6 +87,15 @@ export default function App() {
           }
         >
           <Route path="/reports" element={<ReportsPage />} />
+          <Route
+  element={
+    <ProtectedRoute
+      requiredPermission={PERMISSIONS.MANAGE_STAFF}
+    />
+  }
+>
+  <Route path="/staff" element={<StaffPage />} />
+</Route>
         </Route>
         {/* Root and unknown routes */}
         <Route path="/" element={<Navigate to="/login" replace />} />
