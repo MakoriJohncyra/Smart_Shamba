@@ -1,3 +1,4 @@
+
 import api from "./api";
 
 // Fetch all animals belonging to the authenticated user's farm.
@@ -15,5 +16,11 @@ export const getAnimalById = async (animalId) => {
 // Register a new animal.
 export const createAnimal = async (animalData) => {
   const response = await api.post("/animals", animalData);
+  return response.data;
+};
+
+// Update an existing animal.
+export const updateAnimal = async (animalId, animalData) => {
+  const response = await api.put(`/animals/${animalId}`, animalData);
   return response.data;
 };

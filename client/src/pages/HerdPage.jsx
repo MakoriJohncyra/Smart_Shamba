@@ -1,3 +1,4 @@
+
 import { useEffect, useMemo, useState } from "react";
 import {
   FiPlus,
@@ -6,6 +7,7 @@ import {
   FiRefreshCw,
   FiUsers,
   FiEye,
+  FiEdit2,
 } from "react-icons/fi";
 
 import { getAnimals } from "../services/herd.service";
@@ -13,6 +15,8 @@ import Sidebar from "../components/dashboard/Sidebar";
 import DashboardHeader from "../components/dashboard/DashboardHeader";
 import MobileNavigation from "../components/dashboard/MobileNavigation";
 import AddAnimalModal from "../components/herd/AddAnimalModal";
+import AnimalDetailsModal from "../components/herd/AnimalDetailsModal";
+import EditAnimalModal from "../components/herd/EditAnimalModal";
 import { useAuth } from "../context/AuthContext";
 
 export default function HerdPage() {
@@ -27,6 +31,14 @@ export default function HerdPage() {
   const [statusFilter, setStatusFilter] = useState("ALL");
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [showAddModal, setShowAddModal] = useState(false);
+  const [selectedAnimalId, setSelectedAnimalId] = useState(null);
+  const [selectedAnimalToEdit, setSelectedAnimalToEdit] = useState(null);
+
+  const canEditAnimals = [
+    "ADMINISTRATOR",
+    "FARM_OWNER",
+    "FARM_MANAGER",
+  ].includes(user?.role);
 
   const loadAnimals = async () => {
     try {
@@ -56,6 +68,18 @@ export default function HerdPage() {
 
   const handleAnimalAdded = (newAnimal) => {
     setAnimals((previous) => [newAnimal, ...previous]);
+  };
+
+  const handleAnimalUpdated = (updatedAnimal) => {
+    setAnimals((previous) =>
+      previous.map((animal) =>
+        animal.animal_id === updatedAnimal.animal_id
+          ? updatedAnimal
+          : animal
+      )
+    );
+
+    setSelectedAnimalToEdit(null);
   };
 
   const speciesOptions = useMemo(
@@ -307,22 +331,35 @@ export default function HerdPage() {
                             {animal.status || "Unknown"}
                           </span>
                         </td>
+
                         <td>
-                          <button
-                            type="button"
-                            className="herd-view-button"
-                            title="View animal"
-                            onClick={() =>
-                              alert(
-                                `Animal details for ${
-                                  animal.name || animal.tag_number
-                                } will be implemented next.`
-                              )
-                            }
-                          >
-                            <FiEye />
-                            View
-                          </button>
+                          <div className="herd-action-buttons">
+                            <button
+                              type="button"
+                              className="herd-view-button"
+                              title="View animal"
+                              onClick={() =>
+                                setSelectedAnimalId(animal.animal_id)
+                              }
+                            >
+                              <FiEye />
+                              View
+                            </button>
+
+                            {canEditAnimals && (
+                              <button
+                                type="button"
+                                className="herd-edit-button"
+                                title="Edit animal"
+                                onClick={() =>
+                                  setSelectedAnimalToEdit(animal)
+                                }
+                              >
+                                <FiEdit2 />
+                                Edit
+                              </button>
+                            )}
+                          </div>
                         </td>
                       </tr>
                     ))}
@@ -337,6 +374,21 @@ export default function HerdPage() {
           <AddAnimalModal
             onClose={() => setShowAddModal(false)}
             onAnimalAdded={handleAnimalAdded}
+          />
+        )}
+
+        {selectedAnimalId && (
+          <AnimalDetailsModal
+            animalId={selectedAnimalId}
+            onClose={() => setSelectedAnimalId(null)}
+          />
+        )}
+
+        {selectedAnimalToEdit && (
+          <EditAnimalModal
+            animal={selectedAnimalToEdit}
+            onClose={() => setSelectedAnimalToEdit(null)}
+            onAnimalUpdated={handleAnimalUpdated}
           />
         )}
 
