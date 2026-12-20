@@ -1,6 +1,5 @@
 import { pool } from "../config/db.js";
 import { logAudit } from "../services/audit.service.js";
-import { sendSms } from "../services/sms.service.js";
 
 export async function getNotifications(req, res, next) {
   try {
@@ -41,7 +40,7 @@ export async function getNotifications(req, res, next) {
 
     // Filter by notification channel
     if (channel !== undefined) {
-      const validChannels = ["IN_APP", "SMS", "EMAIL"];
+      const validChannels = ["IN_APP", "EMAIL"];
 
       if (!validChannels.includes(channel)) {
         return res.status(400).json({
@@ -203,7 +202,7 @@ export async function getNotificationById(req, res, next) {
 export async function createNotification(req, res, next) {
   try {
     const { user_id, farm_id, title, message, channel = "IN_APP" } = req.body;
-    let recipientPhone = null;
+   
     // Validate title
     if (
       typeof title !== "string" ||
@@ -283,7 +282,7 @@ export async function createNotification(req, res, next) {
       }
 
       const userResult = await pool.query(
-  `SELECT user_id, farm_id, is_active, phone
+  `SELECT user_id, farm_id, is_active
    FROM "user"
    WHERE user_id = $1`,
   [targetUserId],
@@ -296,31 +295,13 @@ export async function createNotification(req, res, next) {
       }
 
       const recipient = userResult.rows[0];
-      recipientPhone = recipient.phone;
+     
       if (!recipient.is_active) {
         return res.status(400).json({
           message: "Cannot notify an inactive user.",
         });
       }
-      if (channel === "SMS") {
-  if (!targetUserId) {
-    return res.status(400).json({
-      message: "SMS notifications require a specific recipient user_id.",
-    });
-  }
-
-  if (!recipientPhone) {
-    return res.status(400).json({
-      message: "The recipient does not have a registered phone number.",
-    });
-  }
-
-  if (!/^\+[1-9]\d{7,14}$/.test(recipientPhone)) {
-    return res.status(400).json({
-      message: "Recipient phone number must use international format, e.g. +254712345678.",
-    });
-  }
-}
+    
 
       if (
         targetFarmId !== null &&
@@ -358,57 +339,14 @@ export async function createNotification(req, res, next) {
     title,
     message,
     channel,
-    channel === "SMS" ? "PENDING" : "NOT_REQUIRED",
+    channel ===  "NOT_REQUIRED",
   ]
 );
 
-let notification = insertResult.rows[0];
-if (channel === "SMS") {
-  try {
-    const smsResponse = await sendSms(
-      recipientPhone,
-      notification.message
-    );
+const notification = insertResult.rows[0];
 
-    const recipient = smsResponse?.SMSMessageData?.Recipients?.[0];
 
-    if (!recipient || Number(recipient.statusCode) !== 101) {
-      throw new Error(
-        recipient?.status || "Africa's Talking did not accept the SMS."
-      );
-    }
 
-    const updateResult = await pool.query(
-      `UPDATE notification
-       SET delivery_status = 'SENT',
-           provider_message_id = $1,
-           sent_at = NOW(),
-           delivery_error = NULL
-       WHERE notification_id = $2
-       RETURNING *`,
-      [
-        recipient.messageId || null,
-        notification.notification_id,
-      ]
-    );
-
-    notification = updateResult.rows[0];
-  } catch (smsError) {
-    const updateResult = await pool.query(
-      `UPDATE notification
-       SET delivery_status = 'FAILED',
-           delivery_error = $1
-       WHERE notification_id = $2
-       RETURNING *`,
-      [
-        smsError.message || "SMS delivery failed.",
-        notification.notification_id,
-      ]
-    );
-
-    notification = updateResult.rows[0];
-  }
-}
     await logAudit({
       user_id: req.user.user_id,
       farm_id: notification.farm_id,
