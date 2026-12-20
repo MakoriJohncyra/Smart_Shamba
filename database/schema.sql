@@ -46,16 +46,48 @@ CREATE TABLE animal (
   UNIQUE (farm_id, tag_number)
 );
 
+
 CREATE TABLE calf (
   calf_id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   farm_id BIGINT NOT NULL REFERENCES farm(farm_id) ON DELETE CASCADE,
   animal_id BIGINT UNIQUE REFERENCES animal(animal_id) ON DELETE SET NULL,
   mother_animal_id BIGINT REFERENCES animal(animal_id) ON DELETE SET NULL,
   father_animal_id BIGINT REFERENCES animal(animal_id) ON DELETE SET NULL,
+
   birth_date DATE NOT NULL,
-  birth_weight_kg NUMERIC(8,2),
-  notes TEXT
+  birth_weight_kg NUMERIC(8,2) CHECK (
+    birth_weight_kg IS NULL OR birth_weight_kg > 0
+  ),
+  notes TEXT,
+
+  -- Weaning information
+  weaning_date DATE,
+  weaning_weight_kg NUMERIC(8,2) CHECK (
+    weaning_weight_kg IS NULL OR weaning_weight_kg > 0
+  ),
+  weaning_notes TEXT,
+  weaned_by BIGINT REFERENCES "user"(user_id) ON DELETE SET NULL,
+
+  -- Transition into the main herd
+  herd_entry_date DATE,
+  herd_entry_by BIGINT REFERENCES "user"(user_id) ON DELETE SET NULL,
+  herd_entry_notes TEXT,
+
+  -- Lifecycle date validation
+  CONSTRAINT calf_weaning_after_birth
+    CHECK (weaning_date IS NULL OR weaning_date >= birth_date),
+
+  CONSTRAINT calf_herd_entry_after_birth
+    CHECK (herd_entry_date IS NULL OR herd_entry_date >= birth_date),
+
+  CONSTRAINT calf_herd_entry_after_weaning
+    CHECK (
+      herd_entry_date IS NULL
+      OR weaning_date IS NULL
+      OR herd_entry_date >= weaning_date
+    )
 );
+
 
 CREATE TABLE milk_record (
   milk_record_id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,

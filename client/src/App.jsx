@@ -1,4 +1,9 @@
-import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
+import {
+  BrowserRouter,
+  Routes,
+  Route,
+  Navigate,
+} from "react-router-dom";
 
 import AuthPage from "./pages/AuthPage";
 import RegisterFarmPage from "./pages/RegisterFarmPage";
@@ -10,6 +15,7 @@ import HerdPage from "./pages/HerdPage";
 import MilkPage from "./pages/MilkPage";
 import FeedPage from "./pages/FeedPage";
 import BreedingPage from "./pages/BreedingPage";
+
 import ReportsPage from "./pages/ReportsPage";
 
 import ErrorPage from "./pages/ErrorPage";
@@ -17,6 +23,14 @@ import ProtectedRoute from "./components/ProtectedRoute";
 import { PERMISSIONS } from "./utils/permissions";
 import StaffPage from "./pages/StaffPage";
 import AcceptInvitationPage from "./pages/AcceptInvitationPage";
+
+import CalvesPage from "./pages/CalvesPage";
+
+import ForgotPasswordPage from "./pages/ForgotPasswordPage";
+import ResetPasswordPage from "./pages/ResetPasswordPage";
+import ProtectedRoute from "./components/ProtectedRoute";
+import RegisterFarmPage from "./pages/RegisterFarmPage";
+
 
 export default function App() {
   return (
@@ -63,6 +77,7 @@ export default function App() {
             <ProtectedRoute requiredPermission={PERMISSIONS.VIEW_MILK} />
           }
         >
+          <Route path="/calves" element={<CalvesPage />} />
           <Route path="/milk" element={<MilkPage />} />
         </Route>
 
@@ -99,7 +114,12 @@ export default function App() {
         </Route>
         {/* Root and unknown routes */}
         <Route path="/" element={<Navigate to="/login" replace />} />
+        <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+        <Route path="/register" element={<RegisterFarmPage />} />
+        <Route path="/reset-password" element={<ResetPasswordPage />} />
         <Route path="*" element={<ErrorPage status={404} />} />
+
+        
       </Routes>
     </BrowserRouter>
   );
