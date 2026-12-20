@@ -7,12 +7,16 @@ import {
   logout,
   updatePassword,
   googleAuth,
+  forgotPassword,
+  resetPassword,
 } from "../controllers/auth.controller.js";
 
 import {
   registerValidation,
   loginValidation,
   changePasswordValidation,
+  forgotPasswordValidation,
+  resetPasswordValidation,
 } from "../validators/auth.validator.js";
 
 import { validate } from "../middleware/validate.middleware.js";
@@ -22,9 +26,23 @@ const router = express.Router();
 
 router.post("/register", registerValidation, validate, register);
 router.post("/login", loginValidation, validate, login);
+router.post(
+  "/forgot-password",
+  forgotPasswordValidation,
+  validate,
+  forgotPassword,
+);
+
+router.post(
+  "/reset-password",
+  resetPasswordValidation,
+  validate,
+  resetPassword,
+);
 router.get("/me", authenticateToken, getCurrentUser);
 router.post("/logout", authenticateToken, logout);
-router.post("/google",googleAuth);
+router.post("/google", googleAuth);
+
 router.put(
   "/change-password",
   authenticateToken,
