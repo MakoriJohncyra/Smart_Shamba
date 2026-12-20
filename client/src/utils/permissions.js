@@ -12,7 +12,7 @@ export const PERMISSIONS = Object.freeze({
   VIEW_MILK: "milk:view",
   VIEW_FEED: "feed:view",
   VIEW_BREEDING: "breeding:view",
-
+  VIEW_REPORTS: "reports:view",
   CREATE_ANIMAL: "animal:create",
   UPDATE_ANIMAL: "animal:update",
   DELETE_ANIMAL: "animal:delete",
@@ -25,6 +25,7 @@ const STANDARD_VIEW_PERMISSIONS = [
   PERMISSIONS.VIEW_MILK,
   PERMISSIONS.VIEW_FEED,
   PERMISSIONS.VIEW_BREEDING,
+  PERMISSIONS.VIEW_REPORTS,
 ];
 
 const ROLE_PERMISSIONS = {
