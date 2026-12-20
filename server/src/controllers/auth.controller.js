@@ -5,6 +5,10 @@ import {
   logoutUser,
   changePassword,
 } from "../services/auth.service.js";
+import {
+  requestPasswordReset,
+  resetPasswordWithToken,
+} from "../services/password-reset.service.js";
 
 export async function register(req, res, next) {
   try {
@@ -91,6 +95,43 @@ export async function googleAuth(req, res, next) {
       user: result.user,
     });
   } catch (error) {
+    next(error);
+  }
+}
+export async function forgotPassword(req, res, next) {
+  try {
+    await requestPasswordReset(req.body.email);
+
+    return res.status(200).json({
+      success: true,
+      message:
+        "If an active account exists for that email, a password reset link has been sent.",
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function resetPassword(req, res, next) {
+  try {
+    await resetPasswordWithToken(
+      req.body.token,
+      req.body.newPassword,
+    );
+
+    return res.status(200).json({
+      success: true,
+      message:
+        "Password reset successfully. Please sign in with your new password.",
+    });
+  } catch (error) {
+    if (error.statusCode === 400) {
+      return res.status(400).json({
+        success: false,
+        message: error.message,
+      });
+    }
+
     next(error);
   }
 }

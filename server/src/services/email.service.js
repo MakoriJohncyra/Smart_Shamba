@@ -1,0 +1,94 @@
+import nodemailer from "nodemailer";
+
+let transporter;
+
+function getTransporter() {
+  if (transporter) {
+    return transporter;
+  }
+
+  const {
+    SMTP_HOST,
+    SMTP_PORT,
+    SMTP_USER,
+    SMTP_PASS,
+    SMTP_SECURE,
+  } = process.env;
+
+  if (!SMTP_HOST || !SMTP_PORT || !SMTP_USER || !SMTP_PASS) {
+    throw new Error("SMTP email is not configured.");
+  }
+
+  const port = Number(SMTP_PORT);
+
+  transporter = nodemailer.createTransport({
+    host: SMTP_HOST,
+    port,
+    secure: SMTP_SECURE
+      ? SMTP_SECURE === "true"
+      : port === 465,
+    auth: {
+      user: SMTP_USER,
+      pass: SMTP_PASS,
+    },
+  });
+
+  return transporter;
+}
+
+function escapeHtml(value) {
+  return String(value)
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#039;");
+}
+
+export async function sendPasswordResetEmail({
+  to,
+  fullName,
+  resetUrl,
+}) {
+  const fromAddress =
+    process.env.SMTP_FROM || process.env.SMTP_USER;
+
+  const safeName = escapeHtml(fullName || "there");
+  const safeUrl = escapeHtml(resetUrl);
+
+  await getTransporter().sendMail({
+    from: `"Smart Shamba" <${fromAddress}>`,
+    to,
+    subject: "Reset your Smart Shamba password",
+    text: [
+      `Hello ${fullName || "there"},`,
+      "",
+      "We received a request to reset your Smart Shamba password.",
+      "",
+      `Reset your password using this link: ${resetUrl}`,
+      "",
+      "This link expires in 30 minutes and can only be used once.",
+      "",
+      "If you did not request a password reset, you can ignore this email.",
+    ].join("\n"),
+    html: `
+      <div style="font-family:Arial,sans-serif;line-height:1.6;color:#243329">
+        <h2>Reset your Smart Shamba password</h2>
+        <p>Hello ${safeName},</p>
+        <p>We received a request to reset your Smart Shamba password.</p>
+        <p>
+          <a
+            href="${safeUrl}"
+            style="display:inline-block;padding:12px 18px;background:#08752f;color:#ffffff;text-decoration:none;border-radius:6px"
+          >
+            Reset password
+          </a>
+        </p>
+        <p>Or open this link:</p>
+        <p><a href="${safeUrl}">${safeUrl}</a></p>
+        <p>This link expires in 30 minutes and can only be used once.</p>
+        <p>If you did not request this reset, you can ignore this email.</p>
+      </div>
+    `,
+  });
+}
