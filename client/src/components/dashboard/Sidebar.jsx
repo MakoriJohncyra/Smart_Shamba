@@ -20,17 +20,18 @@ import {
 } from "react-icons/fi";
 
 const navigation = [
-  {
-    title: "MAIN MENU",
-    items: [
-      { name: "Dashboard", path: "/dashboard", icon: FiHome },
-      { name: "Herd Management", path: "/herd", icon: FiUsers },
-      { name: "Daily Operations", path: "/operations", icon: FiActivity },
-      { name: "Milk Production", path: "/milk", icon: FiDroplet },
-      { name: "Feeding Management", path: "/feed", icon: FiPackage },
-      { name: "Breeding Management", path: "/breeding", icon: FiHeart },
-    ],
-  },
+ {
+  title: "MAIN MENU",
+  items: [
+    { name: "Dashboard", path: "/dashboard", icon: FiHome },
+    { name: "Herd Management", path: "/herd", icon: FiUsers },
+    { name: "Calf Management", path: "/calves", icon: FiUsers },
+    { name: "Daily Operations", path: "/operations", icon: FiActivity },
+    { name: "Milk Production", path: "/milk", icon: FiDroplet },
+    { name: "Feeding Management", path: "/feed", icon: FiPackage },
+    { name: "Breeding Management", path: "/breeding", icon: FiHeart },
+  ],
+},
   {
     title: "MANAGEMENT",
     items: [
