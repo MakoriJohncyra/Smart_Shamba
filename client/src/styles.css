@@ -3335,11 +3335,356 @@ button {
     min-height: 200px;
   }
 }
+.auth-error-card {
+  text-align: center;
+}
+
+.auth-error-heading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.auth-error-code {
+  margin-top: 12px;
+  color: #08752f;
+  font-size: 48px;
+  font-weight: 800;
+  letter-spacing: -2px;
+  line-height: 1;
+}
+
+.auth-secondary-link {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  color: #788579;
+  font-size: 12px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.auth-secondary-link:hover {
+  color: #344238;
+  text-decoration: underline;
+}
+
+.auth-secondary-link:focus-visible {
+  outline: 3px solid rgba(8, 117, 47, 0.25);
+  outline-offset: 3px;
+  border-radius: 3px;
+}
+.reports-content {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.reports-export-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.reports-tabs {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding: 5px;
+  background: #f1f5f1;
+  border-radius: 11px;
+}
+
+.reports-tabs button {
+  min-height: 44px;
+  padding: 10px 14px;
+  border: none;
+  border-radius: 8px;
+  color: #526157;
+  background: transparent;
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.reports-tabs button.active {
+  color: #ffffff;
+  background: #08752f;
+}
+
+.reports-tabs button:focus-visible,
+.reports-filters button:focus-visible,
+.reports-filters input:focus-visible {
+  outline: 3px solid rgba(8, 117, 47, 0.25);
+  outline-offset: 2px;
+}
+
+.reports-filters {
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 16px;
+  background: #ffffff;
+  border: 1px solid #e4ebe4;
+  border-radius: 12px;
+}
+
+.reports-filters label {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  color: #344238;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.reports-filters input {
+  min-height: 44px;
+  padding: 9px 11px;
+  color: #243329;
+  background: #fbfcfb;
+  border: 1px solid #e3eae3;
+  border-radius: 8px;
+}
+
+.reports-results {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.reports-metric-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 14px;
+}
+
+.reports-metric {
+  padding: 18px;
+  background: #ffffff;
+  border: 1px solid #e4ebe4;
+  border-radius: 12px;
+}
+
+.reports-metric span {
+  display: block;
+  margin-bottom: 8px;
+  color: #667267;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.reports-metric strong {
+  color: #243329;
+  font-size: 22px;
+}
+
+.reports-two-column {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.reports-chart-panel {
+  min-width: 0;
+}
+
+.reports-chart {
+  width: 100%;
+  min-height: 300px;
+  margin-top: 18px;
+  font-size: 12px;
+}
+
+.reports-table-wrapper {
+  overflow-x: auto;
+  background: #ffffff;
+  border: 1px solid #e4ebe4;
+  border-radius: 12px;
+}
+
+.reports-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.reports-table th,
+.reports-table td {
+  padding: 14px 16px;
+  border-bottom: 1px solid #edf1ed;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.reports-table th {
+  color: #526157;
+  background: #f7f9f7;
+  font-size: 12px;
+}
+
+.reports-table td {
+  color: #243329;
+}
+
+.reports-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+@media (max-width: 850px) {
+  .reports-two-column {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 600px) {
+  .reports-export-buttons,
+  .reports-filters {
+    width: 100%;
+  }
+
+  .reports-filters label,
+  .reports-filters input {
+    width: 100%;
+  }
+
+  .reports-metric-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .reports-metric strong {
+    font-size: 18px;
+  }
+}
+.staff-content {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.staff-invite-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  padding: 20px;
+  background: #ffffff;
+  border: 1px solid #e4ebe4;
+  border-radius: 12px;
+}
+
+.staff-invite-form > div:first-child {
+  grid-column: 1 / -1;
+}
+
+.staff-invite-form h3 {
+  margin: 0 0 6px;
+}
+
+.staff-invite-form p {
+  margin: 0;
+  color: #667267;
+  font-size: 13px;
+}
+
+.staff-invite-form label,
+.staff-farm-selector {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  color: #344238;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.staff-invite-form input,
+.staff-invite-form select,
+.staff-farm-selector select,
+.staff-actions select,
+.herd-table select {
+  min-height: 44px;
+  padding: 9px 11px;
+  color: #243329;
+  background: #fbfcfb;
+  border: 1px solid #dce5dc;
+  border-radius: 8px;
+}
+
+.staff-invite-form button {
+  align-self: end;
+}
+
+.staff-farm-selector {
+  max-width: 360px;
+}
+
+.staff-status {
+  display: inline-flex;
+  padding: 5px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.staff-status.active {
+  color: #176b35;
+  background: #eaf7ed;
+}
+
+.staff-status.invited {
+  color: #765410;
+  background: #fff5d9;
+}
+
+.staff-status.deactivated {
+  color: #8b3030;
+  background: #fff0f0;
+}
+
+.staff-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.staff-actions button {
+  min-height: 36px;
+  padding: 7px 10px;
+  color: #08752f;
+  background: transparent;
+  border: 1px solid #c9d9cc;
+  border-radius: 7px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.staff-actions button.danger {
+  color: #a42c2c;
+  border-color: #efd0d0;
+}
+
+.staff-actions button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.staff-invite-form input:focus-visible,
+.staff-invite-form select:focus-visible,
+.staff-farm-selector select:focus-visible,
+.staff-actions button:focus-visible,
+.staff-actions select:focus-visible {
+  outline: 3px solid rgba(8, 117, 47, 0.25);
+  outline-offset: 2px;
+}
+
+@media (max-width: 750px) {
+  .staff-invite-form {
+    grid-template-columns: 1fr;
 
 
 /* =========================================
    SMART SHAMBA - CALF MANAGEMENT
-========================================= */
 
 .calves-content {
   padding-bottom: 100px;
@@ -3379,7 +3724,6 @@ button {
 
 /* =========================================
    PREMIUM SUMMARY CARDS
-========================================= */
 
 .calves-summary-grid {
   display: grid;
@@ -4029,7 +4373,6 @@ button {
 
 /* =========================================
    RESPONSIVE DESIGN
-========================================= */
 
 @media (max-width: 1100px) {
   .calves-summary-grid {

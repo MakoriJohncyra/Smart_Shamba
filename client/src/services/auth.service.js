@@ -11,7 +11,10 @@ export const loginUser = async (credentials) => {
   const response = await api.post("/auth/login", credentials);
 
   if (response.data.token) {
-    sessionStorage.setItem("smart_shamba_token", response.data.token);
+    sessionStorage.setItem(
+      "smart_shamba_token",
+      response.data.token,
+    );
   }
 
   return response.data;
@@ -46,6 +49,18 @@ export const resetPassword = async ({ token, newPassword }) => {
   const response = await api.post("/auth/reset-password", {
     token,
     newPassword,
+  });
+
+  return response.data;
+};
+
+export const acceptStaffInvitation = async ({
+  token,
+  password,
+}) => {
+  const response = await api.post("/auth/accept-invitation", {
+    token,
+    password,
   });
 
   return response.data;

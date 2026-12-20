@@ -53,7 +53,7 @@ export async function getFarmOverview(req, res, next) {
         });
       }
 
-      addCondition("f.created_at >= ?::date", start_date);
+      
     }
 
     if (end_date !== undefined) {
@@ -63,7 +63,6 @@ export async function getFarmOverview(req, res, next) {
         });
       }
 
-      addCondition("f.created_at < (?::date + INTERVAL '1 day')", end_date);
     }
 
     if (start_date && end_date && start_date > end_date) {
