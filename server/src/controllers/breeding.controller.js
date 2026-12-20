@@ -1,4 +1,20 @@
+
 import { pool } from "../config/db.js";
+import { logAudit } from "../services/audit.service.js";
+
+// Validate YYYY-MM-DD dates
+function isValidDate(date) {
+  if (typeof date !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+    return false;
+  }
+
+  const parsed = new Date(`${date}T00:00:00Z`);
+
+  return (
+    !Number.isNaN(parsed.getTime()) &&
+    parsed.toISOString().slice(0, 10) === date
+  );
+}
 
 // GET all breeding events
 export async function getBreedingEvents(req, res, next) {
@@ -8,7 +24,6 @@ export async function getBreedingEvents(req, res, next) {
     const conditions = [];
     const values = [];
 
-    // Restrict non-administrators to their assigned farm
     let query = `
       SELECT
         be.breeding_event_id,
@@ -31,7 +46,14 @@ export async function getBreedingEvents(req, res, next) {
       LEFT JOIN "user" u ON be.recorded_by = u.user_id
     `;
 
+    // Restrict non-administrators to their assigned farm
     if (req.user.role !== "ADMINISTRATOR") {
+      if (!req.user.farm_id) {
+        return res.status(403).json({
+          message: "You are not assigned to a farm.",
+        });
+      }
+
       values.push(req.user.farm_id);
       conditions.push(`a.farm_id = $${values.length}`);
     }
@@ -113,20 +135,6 @@ export async function getBreedingEvents(req, res, next) {
   }
 }
 
-// Validate YYYY-MM-DD dates
-function isValidDate(date) {
-  if (typeof date !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
-    return false;
-  }
-
-  const parsed = new Date(`${date}T00:00:00Z`);
-
-  return (
-    !Number.isNaN(parsed.getTime()) &&
-    parsed.toISOString().slice(0, 10) === date
-  );
-}
-
 // GET a single breeding event by ID
 export async function getBreedingEventById(req, res, next) {
   try {
@@ -164,6 +172,12 @@ export async function getBreedingEventById(req, res, next) {
     `;
 
     if (req.user.role !== "ADMINISTRATOR") {
+      if (!req.user.farm_id) {
+        return res.status(403).json({
+          message: "You are not assigned to a farm.",
+        });
+      }
+
       values.push(req.user.farm_id);
       query += ` AND a.farm_id = $${values.length}`;
     }
@@ -183,8 +197,6 @@ export async function getBreedingEventById(req, res, next) {
     next(error);
   }
 }
-
-import { logAudit } from "../services/audit.service.js";
 
 // CREATE a breeding event
 export async function createBreedingEvent(req, res, next) {
@@ -585,6 +597,12 @@ export async function deleteBreedingEvent(req, res, next) {
     `;
 
     if (req.user.role !== "ADMINISTRATOR") {
+      if (!req.user.farm_id) {
+        return res.status(403).json({
+          message: "You are not assigned to a farm.",
+        });
+      }
+
       values.push(req.user.farm_id);
       query += ` AND a.farm_id = $${values.length}`;
     }
@@ -624,6 +642,178 @@ export async function deleteBreedingEvent(req, res, next) {
     return res.status(200).json({
       message: "Breeding event deleted successfully.",
       breeding_event: deletedEvent,
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
+// GET breeding summary
+export async function getBreedingSummary(req, res, next) {
+  try {
+    const { start_date, end_date } = req.query;
+    const isAdmin = req.user.role === "ADMINISTRATOR";
+
+    if (!isAdmin && !req.user.farm_id) {
+      return res.status(403).json({
+        success: false,
+        message: "You are not assigned to a farm.",
+      });
+    }
+
+    if (start_date && !isValidDate(start_date)) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid start date. Use YYYY-MM-DD.",
+      });
+    }
+
+    if (end_date && !isValidDate(end_date)) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid end date. Use YYYY-MM-DD.",
+      });
+    }
+
+    if (start_date && end_date && start_date > end_date) {
+      return res.status(400).json({
+        success: false,
+        message: "Start date cannot be later than end date.",
+      });
+    }
+
+    // Build filters for breeding events.
+    const conditions = [];
+    const values = [];
+
+    if (!isAdmin) {
+      values.push(req.user.farm_id);
+      conditions.push(`a.farm_id = $${values.length}`);
+    }
+
+    if (start_date) {
+      values.push(start_date);
+      conditions.push(`be.event_date >= $${values.length}::date`);
+    }
+
+    if (end_date) {
+      values.push(end_date);
+      conditions.push(`be.event_date <= $${values.length}::date`);
+    }
+
+    const whereClause = conditions.length
+      ? `WHERE ${conditions.join(" AND ")}`
+      : "";
+
+    // Overall breeding statistics for the selected period.
+    const summaryQuery = `
+      SELECT
+        COUNT(be.breeding_event_id)::int AS total_events,
+
+        COUNT(be.breeding_event_id)
+          FILTER (WHERE be.event_type = 'HEAT')::int AS heat_events,
+
+        COUNT(be.breeding_event_id)
+          FILTER (WHERE be.event_type = 'SERVICE')::int AS service_events,
+
+        COUNT(be.breeding_event_id)
+          FILTER (WHERE be.event_type = 'PREGNANCY_CHECK')::int
+          AS pregnancy_checks,
+
+        COUNT(be.breeding_event_id)
+          FILTER (WHERE be.event_type = 'CALVING')::int AS calving_events,
+
+        COUNT(be.breeding_event_id)
+          FILTER (WHERE be.event_type = 'OTHER')::int AS other_events,
+
+        COUNT(DISTINCT be.animal_id)::int AS animals_involved
+
+      FROM breeding_event be
+      JOIN animal a ON be.animal_id = a.animal_id
+      ${whereClause}
+    `;
+
+    // Breakdown of events by type.
+    const eventTypesQuery = `
+      SELECT
+        be.event_type,
+        COUNT(*)::int AS total_events
+      FROM breeding_event be
+      JOIN animal a ON be.animal_id = a.animal_id
+      ${whereClause}
+      GROUP BY be.event_type
+      ORDER BY total_events DESC
+    `;
+
+    // Animals with the most recorded breeding activity.
+    const animalActivityQuery = `
+      SELECT
+        be.animal_id,
+        a.tag_number,
+        a.name AS animal_name,
+        COUNT(*)::int AS total_events,
+        MAX(be.event_date) AS last_event_date
+      FROM breeding_event be
+      JOIN animal a ON be.animal_id = a.animal_id
+      ${whereClause}
+      GROUP BY be.animal_id, a.tag_number, a.name
+      ORDER BY total_events DESC, last_event_date DESC
+      LIMIT 10
+    `;
+
+    // Upcoming and overdue due-date records.
+    // These remain independent of the selected event reporting period.
+    const dueConditions = ["be.expected_due_date IS NOT NULL"];
+    const dueValues = [];
+
+    if (!isAdmin) {
+      dueValues.push(req.user.farm_id);
+      dueConditions.push(`a.farm_id = $${dueValues.length}`);
+    }
+
+    const dueDatesQuery = `
+      SELECT
+        COUNT(*) FILTER (
+          WHERE be.expected_due_date >= CURRENT_DATE
+            AND be.expected_due_date <= CURRENT_DATE + 30
+        )::int AS upcoming_due_events,
+
+        COUNT(*) FILTER (
+          WHERE be.expected_due_date < CURRENT_DATE
+        )::int AS overdue_due_events
+
+      FROM breeding_event be
+      JOIN animal a ON be.animal_id = a.animal_id
+      WHERE ${dueConditions.join(" AND ")}
+    `;
+
+    const [
+      summaryResult,
+      eventTypesResult,
+      animalActivityResult,
+      dueDatesResult,
+    ] = await Promise.all([
+      pool.query(summaryQuery, values),
+      pool.query(eventTypesQuery, values),
+      pool.query(animalActivityQuery, values),
+      pool.query(dueDatesQuery, dueValues),
+    ]);
+
+    return res.status(200).json({
+      success: true,
+
+      filters: {
+        start_date: start_date || null,
+        end_date: end_date || null,
+      },
+
+      summary: {
+        ...summaryResult.rows[0],
+        ...dueDatesResult.rows[0],
+      },
+
+      events_by_type: eventTypesResult.rows,
+      animal_activity: animalActivityResult.rows,
     });
   } catch (error) {
     next(error);

@@ -2072,3 +2072,1279 @@ button {
     animation: none;
   }
 }
+
+
+/* Animal Details Modal */
+
+.animal-details-modal {
+  max-width: 700px;
+}
+
+.animal-details-profile {
+  display: flex;
+  align-items: center;
+  gap: 17px;
+  padding: 18px;
+  margin-bottom: 25px;
+  border: 1px solid #e5eee4;
+  border-radius: 13px;
+  background: #f8fbf7;
+}
+
+.animal-details-avatar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 62px;
+  height: 62px;
+  border-radius: 15px;
+  background: #e1f0e3;
+  color: #08752f;
+  font-size: 25px;
+  font-weight: 800;
+}
+
+.animal-details-profile h3 {
+  margin: 0 0 5px;
+  color: #183b25;
+  font-size: 19px;
+  font-weight: 800;
+}
+
+.animal-details-profile p {
+  margin: 0 0 9px;
+  color: #829087;
+  font-size: 12px;
+}
+
+.animal-details-status {
+  display: inline-block;
+  padding: 5px 10px;
+  border-radius: 20px;
+  font-size: 10px;
+  font-weight: 800;
+}
+
+.animal-details-status.active {
+  background: #e5f5e8;
+  color: #08752f;
+}
+
+.animal-details-status.inactive {
+  background: #fceaea;
+  color: #a43e3e;
+}
+
+.animal-details-section {
+  margin-bottom: 25px;
+}
+
+.animal-details-section h3 {
+  margin: 0 0 15px;
+  color: #183b25;
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.animal-details-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.animal-detail-item {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  min-width: 0;
+  padding: 14px;
+  border: 1px solid #edf1ec;
+  border-radius: 10px;
+  background: #ffffff;
+}
+
+.animal-detail-item span {
+  color: #829087;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.animal-detail-item strong {
+  overflow-wrap: anywhere;
+  color: #344638;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.animal-details-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  min-height: 180px;
+  color: #647568;
+  text-align: center;
+  font-size: 13px;
+}
+
+.animal-details-state p {
+  margin: 0;
+}
+
+.animal-details-spinner {
+  font-size: 25px;
+  animation: animal-details-spin 1s linear infinite;
+}
+
+@keyframes animal-details-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.animal-details-error {
+  color: #a43e3e;
+}
+
+.animal-details-error .herd-submit-button {
+  margin-top: 8px;
+}
+
+@media (max-width: 600px) {
+  .animal-details-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .animal-details-profile {
+    padding: 14px;
+  }
+
+  .animal-details-avatar {
+    width: 52px;
+    height: 52px;
+  }
+}
+
+
+
+/* Herd Directory Action Buttons */
+
+.herd-action-buttons {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.herd-edit-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 0 11px;
+  border: 1px solid #dce9dc;
+  border-radius: 8px;
+  background: #f2f8f1;
+  color: #08752f;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+.herd-edit-button:hover {
+  background: #e3f1e2;
+  border-color: #b9d8b9;
+  transform: translateY(-1px);
+}
+
+.herd-edit-button:focus-visible {
+  outline: 3px solid rgba(8, 117, 47, 0.2);
+  outline-offset: 2px;
+}
+
+@media (max-width: 600px) {
+  .herd-action-buttons {
+    gap: 6px;
+  }
+}
+
+
+/* =========================================
+   MILK PRODUCTION PAGE
+
+.milk-content {
+  padding-bottom: 110px;
+}
+
+.milk-page-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  margin-bottom: 26px;
+}
+
+.milk-page-heading h2 {
+  margin: 7px 0;
+  color: #183b29;
+  font-size: 28px;
+  font-weight: 750;
+}
+
+.milk-page-heading p {
+  margin: 0;
+  color: #748176;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.milk-summary-grid {
+  margin-bottom: 24px;
+}
+
+.milk-summary-grid .herd-summary-card {
+  min-width: 0;
+}
+
+.milk-summary-grid .herd-summary-card strong {
+  font-size: 23px;
+  overflow-wrap: anywhere;
+}
+
+/* Highest producing animal */
+
+.milk-highest-card {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 20px 22px;
+  margin-bottom: 24px;
+  background: #f0f8f1;
+  border: 1px solid #dcebdd;
+  border-radius: 14px;
+}
+
+.milk-highest-icon {
+  width: 48px;
+  height: 48px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #25834b;
+  background: #dcefe0;
+  border-radius: 12px;
+  font-size: 23px;
+}
+
+.milk-highest-card span {
+  color: #64816a;
+  font-size: 10px;
+  font-weight: 750;
+  letter-spacing: 1px;
+}
+
+.milk-highest-card h3 {
+  margin: 5px 0;
+  color: #204b30;
+  font-size: 17px;
+}
+
+.milk-highest-card p {
+  margin: 0;
+  color: #718176;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+/* Date filter panel */
+
+.milk-filter-panel {
+  padding: 22px;
+  margin-bottom: 24px;
+  background: #ffffff;
+  border: 1px solid #e8eee9;
+  border-radius: 14px;
+  box-shadow: 0 3px 14px rgba(24, 59, 41, 0.035);
+}
+
+.milk-section-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+  margin-bottom: 20px;
+}
+
+.milk-section-heading h3 {
+  margin: 0 0 5px;
+  color: #263c2e;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.milk-section-heading p {
+  margin: 0;
+  color: #879187;
+  font-size: 12px;
+}
+
+.milk-date-filters {
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+
+.milk-filter-field {
+  flex: 1;
+  min-width: 180px;
+}
+
+.milk-filter-field label {
+  display: block;
+  margin-bottom: 8px;
+  color: #536257;
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.milk-date-input {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  height: 43px;
+  padding: 0 12px;
+  border: 1px solid #e0e8e1;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #829086;
+}
+
+.milk-date-input:focus-within {
+  border-color: #398653;
+  box-shadow: 0 0 0 3px rgba(57, 134, 83, 0.09);
+}
+
+.milk-date-input svg {
+  flex-shrink: 0;
+  font-size: 16px;
+}
+
+.milk-date-input input {
+  width: 100%;
+  min-width: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: #34483a;
+  font-family: inherit;
+  font-size: 13px;
+}
+
+.milk-apply-button,
+.milk-reset-button {
+  height: 43px;
+  padding: 0 18px;
+  border-radius: 8px;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 650;
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+.milk-apply-button {
+  border: 1px solid #25834b;
+  background: #25834b;
+  color: #ffffff;
+}
+
+.milk-apply-button:hover:not(:disabled) {
+  background: #1d6d3d;
+}
+
+.milk-reset-button {
+  border: 1px solid #e0e8e1;
+  background: #ffffff;
+  color: #637267;
+}
+
+.milk-reset-button:hover:not(:disabled) {
+  background: #f4f8f4;
+}
+
+.milk-apply-button:disabled,
+.milk-reset-button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* Production records */
+
+.milk-records-panel {
+  overflow: hidden;
+}
+
+.milk-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 14px;
+  padding: 0 22px 20px;
+}
+
+.milk-toolbar .herd-search {
+  flex: 1;
+  min-width: 220px;
+  max-width: 420px;
+}
+
+.milk-record-filters {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.milk-record-filters > div {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #879187;
+}
+
+.milk-record-filters select {
+  min-width: 130px;
+  height: 41px;
+  padding: 0 12px;
+  border: 1px solid #e1e9e2;
+  border-radius: 8px;
+  outline: none;
+  background: #ffffff;
+  color: #536257;
+  font-family: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.milk-record-filters select:focus {
+  border-color: #398653;
+}
+
+.milk-table {
+  min-width: 850px;
+}
+
+.milk-table td {
+  vertical-align: middle;
+}
+
+.milk-animal-avatar {
+  color: #27804b;
+  background: #e8f5eb;
+}
+
+.milk-animal-avatar svg {
+  font-size: 17px;
+}
+
+.milk-animal-avatar + div {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.milk-animal-avatar + div small {
+  color: #8a958c;
+  font-size: 11px;
+}
+
+.milk-session-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 10px;
+  border-radius: 20px;
+  background: #edf5ef;
+  color: #39774c;
+  font-size: 11px;
+  font-weight: 650;
+}
+
+.milk-quantity {
+  color: #27804b;
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.milk-delete-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border: 1px solid #f1dada;
+  border-radius: 7px;
+  background: #fff6f6;
+  color: #c34c4c;
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+.milk-delete-button:hover {
+  background: #ffe9e9;
+  border-color: #e7bcbc;
+}
+
+.milk-page-error {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 12px 16px;
+  margin: 0 22px 16px;
+  border: 1px solid #f0d4d4;
+  border-radius: 8px;
+  background: #fff5f5;
+  color: #b74747;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.milk-page-error svg {
+  flex-shrink: 0;
+}
+
+/* Recording modal */
+
+.milk-notes-field {
+  grid-column: 1 / -1;
+}
+
+.milk-notes-field textarea {
+  width: 100%;
+  min-height: 85px;
+  padding: 11px 13px;
+  border: 1px solid #dfe7df;
+  border-radius: 8px;
+  outline: none;
+  resize: vertical;
+  background: #ffffff;
+  color: #34483a;
+  font-family: inherit;
+  font-size: 13px;
+  box-sizing: border-box;
+}
+
+.milk-notes-field textarea:focus {
+  border-color: #398653;
+  box-shadow: 0 0 0 3px rgba(57, 134, 83, 0.08);
+}
+
+.milk-notes-field textarea::placeholder {
+  color: #a3ada5;
+}
+
+/* Responsive layout */
+
+@media (max-width: 1100px) {
+  .milk-summary-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 760px) {
+  .milk-content {
+    padding-bottom: 105px;
+  }
+
+  .milk-page-heading {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 15px;
+  }
+
+  .milk-page-heading h2 {
+    font-size: 24px;
+  }
+
+  .milk-page-heading p {
+    font-size: 13px;
+  }
+
+  .milk-page-heading .herd-add-button {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .milk-summary-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  .milk-summary-grid .herd-summary-card {
+    padding: 14px 11px;
+    gap: 9px;
+  }
+
+  .milk-summary-grid .herd-summary-card strong {
+    font-size: 18px;
+  }
+
+  .milk-summary-grid .herd-summary-card span {
+    font-size: 11px;
+  }
+
+  .milk-summary-grid .herd-summary-icon {
+    width: 36px;
+    height: 36px;
+    font-size: 16px;
+  }
+
+  .milk-highest-card {
+    padding: 15px;
+  }
+
+  .milk-filter-panel {
+    padding: 16px;
+  }
+
+  .milk-section-heading {
+    align-items: flex-start;
+  }
+
+  .milk-date-filters {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+
+  .milk-filter-field {
+    min-width: 0;
+  }
+
+  .milk-apply-button,
+  .milk-reset-button {
+    width: 100%;
+  }
+
+  .milk-toolbar {
+    padding: 0 15px 16px;
+    align-items: stretch;
+  }
+
+  .milk-toolbar .herd-search {
+    max-width: none;
+    width: 100%;
+  }
+
+  .milk-record-filters {
+    width: 100%;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .milk-record-filters > div {
+    min-width: 0;
+  }
+
+  .milk-record-filters select {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .milk-records-panel .herd-directory-header {
+    padding: 16px;
+  }
+
+  .milk-table {
+    min-width: 800px;
+  }
+}
+
+@media (max-width: 420px) {
+  .milk-summary-grid {
+    gap: 9px;
+  }
+
+  .milk-summary-grid .herd-summary-card {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .milk-date-filters {
+    grid-template-columns: 1fr;
+  }
+
+  .milk-record-filters {
+    grid-template-columns: 1fr;
+  }
+
+  .milk-highest-card {
+    align-items: flex-start;
+  }
+}
+
+
+
+/* =========================================
+   FEEDING MANAGEMENT
+
+.feed-breakdown-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+  margin-bottom: 24px;
+}
+
+.feed-breakdown-panel {
+  min-width: 0;
+  padding: 22px;
+  background: #ffffff;
+  border: 1px solid #e8eee9;
+  border-radius: 14px;
+}
+
+.feed-breakdown-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  margin-top: 15px;
+}
+
+.feed-breakdown-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+  padding: 15px 0;
+  border-bottom: 1px solid #edf1ed;
+}
+
+.feed-breakdown-item:last-child {
+  border-bottom: none;
+}
+
+.feed-breakdown-item > div {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.feed-breakdown-item strong {
+  color: #244a32;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.feed-breakdown-item small {
+  color: #829087;
+  font-size: 12px;
+}
+
+.feed-breakdown-item > strong:last-child {
+  text-align: right;
+  white-space: nowrap;
+  color: #27804b;
+}
+
+.feed-type-item {
+  align-items: flex-start;
+}
+
+.feed-empty-state {
+  min-height: 130px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 25px;
+  color: #829087;
+  text-align: center;
+  font-size: 13px;
+}
+
+.feed-empty-state svg {
+  font-size: 27px;
+  color: #8ca894;
+}
+
+.feed-empty-state strong {
+  color: #355c40;
+  font-size: 15px;
+}
+
+.feed-type-name {
+  color: #244a32;
+  font-weight: 650;
+}
+
+.feed-animal-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.feed-animal-cell strong {
+  color: #355441;
+  font-size: 13px;
+}
+
+.feed-animal-cell small {
+  color: #87948a;
+  font-size: 11px;
+}
+
+.milk-heading-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.milk-heading-actions button {
+  white-space: nowrap;
+}
+
+.milk-summary-card {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  min-width: 0;
+  padding: 20px;
+  background: #ffffff;
+  border: 1px solid #e8eee9;
+  border-radius: 14px;
+  box-shadow: 0 3px 12px rgba(28, 67, 42, 0.035);
+}
+
+.milk-summary-card > div:last-child {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.milk-summary-card span {
+  color: #78877c;
+  font-size: 12px;
+  font-weight: 550;
+}
+
+.milk-summary-card strong {
+  color: #244a32;
+  font-size: 23px;
+  font-weight: 750;
+  overflow-wrap: anywhere;
+}
+
+.milk-summary-card small {
+  color: #94a096;
+  font-size: 11px;
+}
+
+.milk-summary-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 46px;
+  height: 46px;
+  border-radius: 12px;
+  background: #edf7ef;
+  color: #27804b;
+  font-size: 20px;
+}
+
+.milk-row-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.milk-edit-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 33px;
+  height: 33px;
+  border: 1px solid #e2ebe4;
+  border-radius: 8px;
+  background: #f4f8f4;
+  color: #34774a;
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+.milk-edit-button:hover {
+  background: #e5f2e7;
+  border-color: #b9d8bf;
+}
+
+.milk-delete-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 33px;
+  height: 33px;
+  border: 1px solid #f0dddd;
+  border-radius: 8px;
+  background: #fff7f7;
+  color: #c44b4b;
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+.milk-delete-button:hover {
+  background: #ffeded;
+  border-color: #e8bcbc;
+}
+
+.milk-record-count {
+  padding: 6px 11px;
+  border-radius: 20px;
+  background: #edf7ef;
+  color: #34774a;
+  font-size: 12px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.spin {
+  animation: feed-spin 1s linear infinite;
+}
+
+@keyframes feed-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Feeding Management responsive layout */
+
+@media (max-width: 1100px) {
+  .feed-breakdown-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 760px) {
+  .milk-heading-actions {
+    width: 100%;
+  }
+
+  .milk-heading-actions button {
+    flex: 1;
+    justify-content: center;
+  }
+
+  .milk-summary-card {
+    padding: 14px 11px;
+    gap: 9px;
+  }
+
+  .milk-summary-card strong {
+    font-size: 18px;
+  }
+
+  .milk-summary-card span {
+    font-size: 11px;
+  }
+
+  .milk-summary-icon {
+    width: 36px;
+    height: 36px;
+    font-size: 16px;
+  }
+
+  .feed-breakdown-panel {
+    padding: 16px;
+  }
+
+  .feed-breakdown-item {
+    gap: 8px;
+  }
+
+  .milk-record-count {
+    font-size: 11px;
+  }
+}
+
+@media (max-width: 420px) {
+  .milk-heading-actions {
+    flex-direction: column;
+  }
+
+  .milk-heading-actions button {
+    width: 100%;
+  }
+
+  .feed-breakdown-item strong {
+    font-size: 12px;
+  }
+}
+
+
+/* ==========================================
+   BREEDING MANAGEMENT TABLE
+
+.breeding-history-panel {
+  overflow: hidden;
+}
+
+.breeding-table-wrapper {
+  width: 100%;
+  overflow-x: auto;
+  margin-top: 12px;
+  border: 1px solid #e8eee8;
+  border-radius: 12px;
+  background: #ffffff;
+}
+
+.breeding-table {
+  width: 100%;
+  min-width: 1120px;
+  border-collapse: separate;
+  border-spacing: 0;
+  text-align: left;
+}
+
+.breeding-table thead {
+  background: #f6f9f5;
+}
+
+.breeding-table thead th {
+  padding: 16px 15px;
+  color: #657467;
+  font-size: 10px;
+  font-weight: 750;
+  letter-spacing: 0.65px;
+  white-space: nowrap;
+  border-bottom: 1px solid #e8eee8;
+}
+
+.breeding-table tbody td {
+  padding: 17px 15px;
+  color: #455348;
+  font-size: 12px;
+  vertical-align: middle;
+  border-bottom: 1px solid #edf1ed;
+}
+
+.breeding-table tbody tr {
+  transition: background 0.2s ease;
+}
+
+.breeding-table tbody tr:hover {
+  background: #f8fbf7;
+}
+
+.breeding-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+/* Event dates */
+
+.breeding-date-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 105px;
+}
+
+.breeding-date-cell strong {
+  color: #26372a;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.breeding-date-cell small {
+  color: #98a398;
+  font-size: 10px;
+}
+
+/* Animal identification */
+
+.breeding-animal-cell {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 145px;
+}
+
+.breeding-animal-icon {
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  background: #eaf4e9;
+  color: #43834b;
+  font-size: 15px;
+}
+
+.breeding-animal-info {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.breeding-animal-info strong {
+  color: #26372a;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.breeding-animal-info small {
+  color: #829083;
+  font-size: 10px;
+}
+
+/* Breeding event badges */
+
+.breeding-event-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px 10px;
+  border-radius: 20px;
+  font-size: 10px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.breeding-event-heat {
+  color: #a45c13;
+  background: #fff3df;
+}
+
+.breeding-event-service {
+  color: #2765a3;
+  background: #eaf3ff;
+}
+
+.breeding-event-pregnancy_check {
+  color: #6949a0;
+  background: #f1ebff;
+}
+
+.breeding-event-calving {
+  color: #24784b;
+  background: #e6f5eb;
+}
+
+.breeding-event-other {
+  color: #586579;
+  background: #edf0f4;
+}
+
+/* Table text */
+
+.breeding-table-text {
+  color: #58675b;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.breeding-outcome-text {
+  display: inline-block;
+  max-width: 150px;
+  color: #455348;
+  font-size: 11px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+/* Row actions */
+
+.breeding-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+
+.breeding-actions button {
+  width: 32px;
+  height: 32px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+}
+
+/* Empty state */
+
+.breeding-empty-state {
+  min-height: 230px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 35px 20px;
+  text-align: center;
+}
+
+.breeding-empty-icon {
+  width: 52px;
+  height: 52px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 16px;
+  background: #eaf4e9;
+  color: #43834b;
+  font-size: 23px;
+  margin-bottom: 4px;
+}
+
+.breeding-empty-state > strong {
+  color: #29392d;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.breeding-empty-state > span {
+  color: #89958a;
+  font-size: 12px;
+}
+
+.breeding-empty-state .milk-apply-button {
+  margin-top: 8px;
+}
+
+/* Responsive layout */
+
+@media (max-width: 768px) {
+  .breeding-table-wrapper {
+    border-radius: 9px;
+  }
+
+  .breeding-table {
+    min-width: 1050px;
+  }
+
+  .breeding-table thead th {
+    padding: 13px 12px;
+    font-size: 9px;
+  }
+
+  .breeding-table tbody td {
+    padding: 14px 12px;
+  }
+
+  .breeding-empty-state {
+    min-height: 200px;
+  }
+}

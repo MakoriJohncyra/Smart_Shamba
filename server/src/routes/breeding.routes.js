@@ -1,8 +1,10 @@
+
 import express from "express";
 
 import {
   getBreedingEvents,
   getBreedingEventById,
+  getBreedingSummary,
   createBreedingEvent,
   updateBreedingEvent,
   deleteBreedingEvent,
@@ -18,6 +20,11 @@ router.use(authenticateToken);
 
 // View breeding events
 router.get("/", getBreedingEvents);
+
+// View breeding summary
+router.get("/summary", getBreedingSummary);
+
+// View a single breeding event
 router.get("/:id", getBreedingEventById);
 
 // Create breeding events

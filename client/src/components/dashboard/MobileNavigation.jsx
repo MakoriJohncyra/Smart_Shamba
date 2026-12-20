@@ -1,25 +1,27 @@
+
 import { NavLink } from "react-router-dom";
+
 import {
   FiHome,
   FiUsers,
-  FiActivity,
+  FiPackage,
+  FiDroplet,
   FiDollarSign,
-  FiGrid,
 } from "react-icons/fi";
 
 const navigation = [
   { name: "Home", path: "/dashboard", icon: FiHome },
   { name: "Herd", path: "/herd", icon: FiUsers },
-  { name: "Operations", path: "/operations", icon: FiActivity },
+  { name: "Feed", path: "/feed", icon: FiPackage },
+  { name: "Milk", path: "/milk", icon: FiDroplet },
   { name: "Finances", path: "/finances", icon: FiDollarSign },
-  { name: "More", path: "/more", icon: FiGrid },
 ];
 
 export default function MobileNavigation() {
-    return (
-        <nav className="mobile-bottom-navigation">
-            {navigation.map((item) => {
-                const Icon = item.icon;
+  return (
+    <nav className="mobile-bottom-navigation">
+      {navigation.map((item) => {
+        const Icon = item.icon;
 
         return (
           <NavLink
