@@ -2038,3 +2038,37 @@ button {
   outline-offset: 3px;
   border-radius: 3px;
 }
+.auth-progress {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-bottom: 16px;
+  padding: 11px 14px;
+  color: #344238;
+  background: #f1f5f1;
+  border: 1px solid #e3eae3;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.5;
+  text-align: center;
+}
+
+.auth-spinner {
+  flex-shrink: 0;
+  color: #08752f;
+  animation: auth-spin 0.8s linear infinite;
+}
+
+@keyframes auth-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .auth-spinner {
+    animation: none;
+  }
+}

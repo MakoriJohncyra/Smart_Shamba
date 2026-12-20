@@ -4,6 +4,7 @@ import {
   Eye,
   EyeOff,
   Leaf,
+  LoaderCircle,
   LockKeyhole,
   Mail,
   MapPin,
@@ -13,10 +14,7 @@ import {
 } from "lucide-react";
 
 import { useAuth } from "../context/AuthContext";
-import {
-  createFarm,
-  registerUser,
-} from "../services/auth.service";
+import { createFarm, registerUser } from "../services/auth.service";
 
 export default function RegisterFarmPage() {
   const { login } = useAuth();
@@ -108,10 +106,7 @@ export default function RegisterFarmPage() {
 
   return (
     <main className="auth-page">
-      <section
-        className="auth-card"
-        aria-labelledby="register-farm-title"
-      >
+      <section className="auth-card" aria-labelledby="register-farm-title">
         <div className="auth-brand">
           <div className="brand-icon">
             <Leaf size={28} />
@@ -140,8 +135,22 @@ export default function RegisterFarmPage() {
             {error}
           </div>
         )}
+        {loading && (
+          <div className="auth-progress" role="status" aria-live="polite">
+            <LoaderCircle
+              size={17}
+              className="auth-spinner"
+              aria-hidden="true"
+            />
+            <span>
+              {accountCreated
+                ? "Saving your farm details. Please wait..."
+                : "Creating your account and farm. Please wait..."}
+            </span>
+          </div>
+        )}
 
-        <form onSubmit={handleSubmit} className="auth-form">
+        <form onSubmit={handleSubmit} className="auth-form" aria-busy={loading}>
           {!accountCreated && (
             <>
               <label htmlFor="register-full-name">Full Name</label>
@@ -215,22 +224,16 @@ export default function RegisterFarmPage() {
                   type="button"
                   className="password-toggle"
                   onClick={() => setShowPassword(!showPassword)}
-                  aria-label={
-                    showPassword ? "Hide password" : "Show password"
-                  }
+                  aria-label={showPassword ? "Hide password" : "Show password"}
                   aria-pressed={showPassword}
                 >
-                  {showPassword ? (
-                    <EyeOff size={18} />
-                  ) : (
-                    <Eye size={18} />
-                  )}
+                  {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
                 </button>
               </div>
 
               <p className="auth-helper">
-                Use at least 8 characters, including an uppercase letter,
-                a lowercase letter, and a number.
+                Use at least 8 characters, including an uppercase letter, a
+                lowercase letter, and a number.
               </p>
             </>
           )}
@@ -269,9 +272,7 @@ export default function RegisterFarmPage() {
             />
           </div>
 
-          <label htmlFor="register-farm-phone">
-            Farm Contact Number
-          </label>
+          <label htmlFor="register-farm-phone">Farm Contact Number</label>
 
           <div className="auth-input">
             <Phone size={18} />
@@ -286,13 +287,11 @@ export default function RegisterFarmPage() {
             />
           </div>
 
-          <button
-            type="submit"
-            className="auth-submit"
-            disabled={loading}
-          >
+          <button type="submit" className="auth-submit" disabled={loading}>
             {loading
-              ? "Please wait..."
+              ? accountCreated
+                ? "Saving farm..."
+                : "Creating account..."
               : accountCreated
                 ? "Complete Farm Setup"
                 : "Create Farm Account"}
@@ -300,8 +299,7 @@ export default function RegisterFarmPage() {
         </form>
 
         <p className="auth-switch">
-          Already have an account?{" "}
-        <Link to="/login">Sign In</Link>
+          Already have an account? <Link to="/login">Sign In</Link>
         </p>
       </section>
 

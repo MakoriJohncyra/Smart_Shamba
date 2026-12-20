@@ -4,6 +4,7 @@ import {
   Eye,
   EyeOff,
   Leaf,
+  LoaderCircle,
   LockKeyhole,
   Mail,
 } from "lucide-react";
@@ -62,8 +63,18 @@ export default function AuthPage() {
             {error}
           </div>
         )}
+        {loading && (
+  <div className="auth-progress" role="status" aria-live="polite">
+    <LoaderCircle
+      size={17}
+      className="auth-spinner"
+      aria-hidden="true"
+    />
+    <span>Signing you in. Please wait...</span>
+  </div>
+)}
 
-        <form onSubmit={handleLogin} className="auth-form">
+        <form onSubmit={handleLogin} className="auth-form"   aria-busy={loading}>
           <label htmlFor="login-email">Email Address</label>
 
           <div className="auth-input">
