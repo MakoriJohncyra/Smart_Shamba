@@ -2008,3 +2008,33 @@ button {
     width: 100%;
   }
 }
+.auth-switch {
+  margin: 20px 0 0;
+  color: #788579;
+  font-size: 13px;
+  line-height: 1.6;
+  text-align: center;
+}
+
+.auth-switch a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-left: 4px;
+  padding: 0 2px;
+  color: #08752f;
+  font-weight: 700;
+  text-decoration: none;
+  vertical-align: middle;
+}
+
+.auth-switch a:hover {
+  color: #065e26;
+  text-decoration: underline;
+}
+
+.auth-switch a:focus-visible {
+  outline: 3px solid rgba(8, 117, 47, 0.25);
+  outline-offset: 3px;
+  border-radius: 3px;
+}
