@@ -2273,10 +2273,6 @@ button {
   }
 }
 
-
-/* =========================================
-   MILK PRODUCTION PAGE
-
 .milk-content {
   padding-bottom: 110px;
 }
@@ -2790,10 +2786,6 @@ button {
 }
 
 
-
-/* =========================================
-   FEEDING MANAGEMENT
-
 .feed-breakdown-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -3090,9 +3082,6 @@ button {
 }
 
 
-/* ==========================================
-   BREEDING MANAGEMENT TABLE
-
 .breeding-history-panel {
   overflow: hidden;
 }
@@ -3347,4 +3336,44 @@ button {
   .breeding-empty-state {
     min-height: 200px;
   }
+}
+.auth-error-card {
+  text-align: center;
+}
+
+.auth-error-heading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.auth-error-code {
+  margin-top: 12px;
+  color: #08752f;
+  font-size: 48px;
+  font-weight: 800;
+  letter-spacing: -2px;
+  line-height: 1;
+}
+
+.auth-secondary-link {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  color: #788579;
+  font-size: 12px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.auth-secondary-link:hover {
+  color: #344238;
+  text-decoration: underline;
+}
+
+.auth-secondary-link:focus-visible {
+  outline: 3px solid rgba(8, 117, 47, 0.25);
+  outline-offset: 3px;
+  border-radius: 3px;
 }

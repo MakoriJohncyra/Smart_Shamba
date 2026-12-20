@@ -9,7 +9,10 @@ import {
   FiEye,
   FiEdit2,
 } from "react-icons/fi";
-
+import {
+  hasPermission,
+  PERMISSIONS,
+} from "../utils/permissions";
 import { getAnimals } from "../services/herd.service";
 import Sidebar from "../components/dashboard/Sidebar";
 import DashboardHeader from "../components/dashboard/DashboardHeader";
@@ -34,11 +37,15 @@ export default function HerdPage() {
   const [selectedAnimalId, setSelectedAnimalId] = useState(null);
   const [selectedAnimalToEdit, setSelectedAnimalToEdit] = useState(null);
 
-  const canEditAnimals = [
-    "ADMINISTRATOR",
-    "FARM_OWNER",
-    "FARM_MANAGER",
-  ].includes(user?.role);
+  const canAddAnimals = hasPermission(
+  user,
+  PERMISSIONS.CREATE_ANIMAL
+);
+
+const canEditAnimals = hasPermission(
+  user,
+  PERMISSIONS.UPDATE_ANIMAL
+);
 
   const loadAnimals = async () => {
     try {
@@ -143,14 +150,16 @@ export default function HerdPage() {
               <p>Manage and monitor all animals registered on your farm.</p>
             </div>
 
-            <button
-              type="button"
-              className="herd-add-button"
-              onClick={() => setShowAddModal(true)}
-            >
-              <FiPlus />
-              Add Animal
-            </button>
+            {canAddAnimals && (
+  <button
+    type="button"
+    className="herd-add-button"
+    onClick={() => setShowAddModal(true)}
+  >
+    <FiPlus />
+    Add Animal
+  </button>
+)}
           </section>
 
           <section className="herd-summary-grid">
@@ -384,13 +393,13 @@ export default function HerdPage() {
           />
         )}
 
-        {selectedAnimalToEdit && (
-          <EditAnimalModal
-            animal={selectedAnimalToEdit}
-            onClose={() => setSelectedAnimalToEdit(null)}
-            onAnimalUpdated={handleAnimalUpdated}
-          />
-        )}
+        {canEditAnimals && selectedAnimalToEdit && (
+  <EditAnimalModal
+    animal={selectedAnimalToEdit}
+    onClose={() => setSelectedAnimalToEdit(null)}
+    onAnimalUpdated={handleAnimalUpdated}
+  />
+)}
 
         <MobileNavigation />
       </main>
