@@ -24,6 +24,7 @@ import StaffPage from "./pages/StaffPage";
 import FinancePage from "./pages/FinancePage";
 import SalesPage from "./pages/SalesPage";
 import NotificationsPage from "./pages/NotificationsPage";
+import SettingsPage from "./pages/SettingsPage";
 
 import ErrorPage from "./pages/ErrorPage";
 import ProtectedRoute from "./components/ProtectedRoute";
@@ -38,6 +39,7 @@ export default function App() {
         <Route path="/register" element={<RegisterFarmPage />} />
         <Route path="/forgot-password" element={<ForgotPasswordPage />} />
         <Route path="/reset-password" element={<ResetPasswordPage />} />
+
         <Route
           path="/accept-invitation"
           element={<AcceptInvitationPage />}
@@ -49,6 +51,7 @@ export default function App() {
             path="/unauthorized"
             element={<ErrorPage status={403} />}
           />
+
           <Route
             path="/server-error"
             element={<ErrorPage status={500} />}
@@ -178,6 +181,11 @@ export default function App() {
             path="/notifications"
             element={<NotificationsPage />}
           />
+        </Route>
+
+        {/* Settings - available to all authenticated users */}
+        <Route element={<ProtectedRoute />}>
+          <Route path="/settings" element={<SettingsPage />} />
         </Route>
 
         {/* Root and unknown routes */}

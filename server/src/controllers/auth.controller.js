@@ -4,6 +4,7 @@ import {
   loginUser,
   logoutUser,
   changePassword,
+  updateUserProfile,
 } from "../services/auth.service.js";
 import {
   requestPasswordReset,
@@ -115,10 +116,7 @@ export async function forgotPassword(req, res, next) {
 
 export async function resetPassword(req, res, next) {
   try {
-    await resetPasswordWithToken(
-      req.body.token,
-      req.body.newPassword,
-    );
+    await resetPasswordWithToken(req.body.token, req.body.newPassword);
 
     return res.status(200).json({
       success: true,
@@ -139,11 +137,7 @@ export async function resetPassword(req, res, next) {
 
 export async function acceptInvitation(req, res, next) {
   try {
-    await acceptStaffInvitation(
-      req.body.token,
-      req.body.password,
-      req.ip,
-    );
+    await acceptStaffInvitation(req.body.token, req.body.password, req.ip);
 
     return res.status(200).json({
       success: true,
@@ -158,6 +152,20 @@ export async function acceptInvitation(req, res, next) {
       });
     }
 
+    next(error);
+  }
+}
+
+export async function updateProfile(req, res, next) {
+  try {
+    const user = await updateUserProfile(req.user.user_id, req.body);
+
+    return res.status(200).json({
+      success: true,
+      message: "Profile updated successfully.",
+      user,
+    });
+  } catch (error) {
     next(error);
   }
 }

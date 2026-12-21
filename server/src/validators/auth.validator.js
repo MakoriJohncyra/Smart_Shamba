@@ -98,3 +98,26 @@ export const resetPasswordValidation = [
     .matches(/[0-9]/)
     .withMessage("Password must contain a number"),
 ];
+
+export const updateProfileValidation = [
+  body("full_name")
+    .trim()
+    .notEmpty()
+    .withMessage("Full name is required")
+    .isLength({ min: 2, max: 150 })
+    .withMessage("Full name must be between 2 and 150 characters"),
+
+  body("email")
+    .trim()
+    .notEmpty()
+    .withMessage("Email is required")
+    .isEmail()
+    .withMessage("Please provide a valid email address")
+    .normalizeEmail(),
+
+  body("phone")
+    .optional({ values: "falsy" })
+    .trim()
+    .isLength({ min: 7, max: 30 })
+    .withMessage("Phone number must be between 7 and 30 characters"),
+];
