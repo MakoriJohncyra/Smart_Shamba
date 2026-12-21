@@ -1,4 +1,3 @@
-
 import { NavLink } from "react-router-dom";
 
 import {
@@ -9,18 +8,52 @@ import {
   FiDollarSign,
 } from "react-icons/fi";
 
+import { useAuth } from "../../context/AuthContext";
+import { hasPermission, PERMISSIONS } from "../../utils/permissions";
+
 const navigation = [
-  { name: "Home", path: "/dashboard", icon: FiHome },
-  { name: "Herd", path: "/herd", icon: FiUsers },
-  { name: "Feed", path: "/feed", icon: FiPackage },
-  { name: "Milk", path: "/milk", icon: FiDroplet },
-  { name: "Finances", path: "/finances", icon: FiDollarSign },
+  {
+    name: "Home",
+    path: "/dashboard",
+    icon: FiHome,
+  },
+  {
+    name: "Herd",
+    path: "/herd",
+    icon: FiUsers,
+    permission: PERMISSIONS.VIEW_HERD,
+  },
+  {
+    name: "Feed",
+    path: "/feed",
+    icon: FiPackage,
+    permission: PERMISSIONS.VIEW_FEED,
+  },
+  {
+    name: "Milk",
+    path: "/milk",
+    icon: FiDroplet,
+    permission: PERMISSIONS.VIEW_MILK,
+  },
+  {
+    name: "Finances",
+    path: "/finances",
+    icon: FiDollarSign,
+    permission: PERMISSIONS.VIEW_FINANCE,
+  },
 ];
 
 export default function MobileNavigation() {
+  const { user } = useAuth();
+
+  const visibleNavigation = navigation.filter(
+    (item) =>
+      !item.permission || hasPermission(user, item.permission),
+  );
+
   return (
     <nav className="mobile-bottom-navigation">
-      {navigation.map((item) => {
+      {visibleNavigation.map((item) => {
         const Icon = item.icon;
 
         return (

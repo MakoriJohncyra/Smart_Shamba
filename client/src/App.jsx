@@ -1,3 +1,4 @@
+
 import {
   BrowserRouter,
   Routes,
@@ -20,6 +21,8 @@ import BreedingPage from "./pages/BreedingPage";
 import CalvesPage from "./pages/CalvesPage";
 import ReportsPage from "./pages/ReportsPage";
 import StaffPage from "./pages/StaffPage";
+import FinancePage from "./pages/FinancePage";
+import SalesPage from "./pages/SalesPage";
 
 import ErrorPage from "./pages/ErrorPage";
 import ProtectedRoute from "./components/ProtectedRoute";
@@ -81,10 +84,7 @@ export default function App() {
             />
           }
         >
-          <Route
-            path="/operations"
-            element={<OperationsPage />}
-          />
+          <Route path="/operations" element={<OperationsPage />} />
         </Route>
 
         {/* Calf and Milk Management */}
@@ -130,6 +130,28 @@ export default function App() {
           }
         >
           <Route path="/reports" element={<ReportsPage />} />
+        </Route>
+
+        {/* Finance Management */}
+        <Route
+          element={
+            <ProtectedRoute
+              requiredPermission={PERMISSIONS.VIEW_FINANCE}
+            />
+          }
+        >
+          <Route path="/finances" element={<FinancePage />} />
+        </Route>
+
+        {/* Sales Records */}
+        <Route
+          element={
+            <ProtectedRoute
+              requiredPermission={PERMISSIONS.VIEW_SALES}
+            />
+          }
+        >
+          <Route path="/sales" element={<SalesPage />} />
         </Route>
 
         {/* Staff Management */}

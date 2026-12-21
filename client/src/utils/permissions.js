@@ -13,6 +13,9 @@ export const PERMISSIONS = Object.freeze({
   VIEW_FEED: "feed:view",
   VIEW_BREEDING: "breeding:view",
   VIEW_REPORTS: "reports:view",
+  VIEW_FINANCE: "finance:view",
+  VIEW_SALES: "sales:view",
+
   CREATE_ANIMAL: "animal:create",
   UPDATE_ANIMAL: "animal:update",
   DELETE_ANIMAL: "animal:delete",
@@ -34,6 +37,8 @@ const ROLE_PERMISSIONS = {
 
   [ROLES.FARM_OWNER]: [
     ...STANDARD_VIEW_PERMISSIONS,
+    PERMISSIONS.VIEW_FINANCE,
+    PERMISSIONS.VIEW_SALES,
     PERMISSIONS.CREATE_ANIMAL,
     PERMISSIONS.UPDATE_ANIMAL,
     PERMISSIONS.DELETE_ANIMAL,
@@ -42,6 +47,8 @@ const ROLE_PERMISSIONS = {
 
   [ROLES.FARM_MANAGER]: [
     ...STANDARD_VIEW_PERMISSIONS,
+    PERMISSIONS.VIEW_FINANCE,
+    PERMISSIONS.VIEW_SALES,
     PERMISSIONS.CREATE_ANIMAL,
     PERMISSIONS.UPDATE_ANIMAL,
   ],
@@ -58,8 +65,5 @@ export function hasPermission(user, permission) {
 
   const permissions = ROLE_PERMISSIONS[user.role] || [];
 
-  return (
-    permissions.includes("*") ||
-    permissions.includes(permission)
-  );
+  return permissions.includes("*") || permissions.includes(permission);
 }
