@@ -15,10 +15,12 @@ export const PERMISSIONS = Object.freeze({
   VIEW_REPORTS: "reports:view",
   VIEW_FINANCE: "finance:view",
   VIEW_SALES: "sales:view",
+  VIEW_NOTIFICATIONS: "notifications:view",
 
   CREATE_ANIMAL: "animal:create",
   UPDATE_ANIMAL: "animal:update",
   DELETE_ANIMAL: "animal:delete",
+
   MANAGE_USERS: "users:manage",
   MANAGE_STAFF: "staff:manage",
 });
@@ -30,9 +32,10 @@ const STANDARD_VIEW_PERMISSIONS = [
   PERMISSIONS.VIEW_FEED,
   PERMISSIONS.VIEW_BREEDING,
   PERMISSIONS.VIEW_REPORTS,
+  PERMISSIONS.VIEW_NOTIFICATIONS,
 ];
 
-const ROLE_PERMISSIONS = {
+export const ROLE_PERMISSIONS = Object.freeze({
   [ROLES.ADMINISTRATOR]: ["*"],
 
   [ROLES.FARM_OWNER]: [
@@ -53,13 +56,13 @@ const ROLE_PERMISSIONS = {
     PERMISSIONS.UPDATE_ANIMAL,
   ],
 
-  [ROLES.FARM_WORKER]: STANDARD_VIEW_PERMISSIONS,
+  [ROLES.FARM_WORKER]: [...STANDARD_VIEW_PERMISSIONS],
 
-  [ROLES.VET_OFFICER]: STANDARD_VIEW_PERMISSIONS,
-};
+  [ROLES.VET_OFFICER]: [...STANDARD_VIEW_PERMISSIONS],
+});
 
 export function hasPermission(user, permission) {
-  if (!user?.role || !permission) {
+  if (!user || !user.role || !permission) {
     return false;
   }
 

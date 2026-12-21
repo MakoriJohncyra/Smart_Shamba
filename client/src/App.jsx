@@ -23,6 +23,7 @@ import ReportsPage from "./pages/ReportsPage";
 import StaffPage from "./pages/StaffPage";
 import FinancePage from "./pages/FinancePage";
 import SalesPage from "./pages/SalesPage";
+import NotificationsPage from "./pages/NotificationsPage";
 
 import ErrorPage from "./pages/ErrorPage";
 import ProtectedRoute from "./components/ProtectedRoute";
@@ -163,6 +164,20 @@ export default function App() {
           }
         >
           <Route path="/staff" element={<StaffPage />} />
+        </Route>
+
+        {/* Notifications */}
+        <Route
+          element={
+            <ProtectedRoute
+              requiredPermission={PERMISSIONS.VIEW_NOTIFICATIONS}
+            />
+          }
+        >
+          <Route
+            path="/notifications"
+            element={<NotificationsPage />}
+          />
         </Route>
 
         {/* Root and unknown routes */}
