@@ -1,0 +1,3326 @@
+diff --git a/client/src/App.jsx b/client/src/App.jsx
+index b758a90..2bb1570 100644
+--- a/client/src/App.jsx
++++ b/client/src/App.jsx
+@@ -18,6 +18,8 @@ import OperationsPage from "./pages/OperationsPage";
+ import MilkPage from "./pages/MilkPage";
+ import FeedPage from "./pages/FeedPage";
+ import BreedingPage from "./pages/BreedingPage";
++import HealthPage from "./pages/HealthPage";
++import GrowthPage from "./pages/GrowthPage";
+ import CalvesPage from "./pages/CalvesPage";
+ import ReportsPage from "./pages/ReportsPage";
+ import StaffPage from "./pages/StaffPage";
+@@ -125,6 +127,28 @@ export default function App() {
+           <Route path="/breeding" element={<BreedingPage />} />
+         </Route>
+ 
++        {/* Health and Vaccination */}
++        <Route
++          element={
++            <ProtectedRoute
++              requiredPermission={PERMISSIONS.VIEW_HEALTH}
++            />
++          }
++        >
++          <Route path="/health" element={<HealthPage />} />
++        </Route>
++
++        {/* Growth Monitoring */}
++        <Route
++          element={
++            <ProtectedRoute
++              requiredPermission={PERMISSIONS.VIEW_GROWTH}
++            />
++          }
++        >
++          <Route path="/growth" element={<GrowthPage />} />
++        </Route>
++
+         {/* Reports */}
+         <Route
+           element={
+diff --git a/client/src/animal-care.css b/client/src/animal-care.css
+new file mode 100644
+index 0000000..31b2bc8
+--- /dev/null
++++ b/client/src/animal-care.css
+@@ -0,0 +1,812 @@
++/* Health, vaccination, growth and complete animal-history views */
++
++.care-content {
++  display: flex;
++  flex-direction: column;
++  gap: 22px;
++}
++
++.care-page-heading {
++  display: flex;
++  align-items: flex-start;
++  justify-content: space-between;
++  gap: 24px;
++}
++
++.care-page-heading h1 {
++  margin: 6px 0 8px;
++  color: #183b25;
++  font-size: clamp(25px, 3vw, 32px);
++  letter-spacing: -0.8px;
++}
++
++.care-page-heading p {
++  max-width: 650px;
++  margin: 0;
++  color: #718076;
++  font-size: 14px;
++  line-height: 1.6;
++}
++
++.care-eyebrow {
++  color: #08752f;
++  font-size: 10px;
++  font-weight: 800;
++  letter-spacing: 1.5px;
++}
++
++.care-heading-actions,
++.care-filter-actions,
++.care-row-actions,
++.history-overview-actions {
++  display: flex;
++  align-items: center;
++  gap: 10px;
++  flex-wrap: wrap;
++}
++
++.care-heading-actions {
++  justify-content: flex-end;
++  flex-shrink: 0;
++}
++
++.care-alert {
++  display: flex;
++  align-items: flex-start;
++  gap: 10px;
++  padding: 13px 15px;
++  border: 1px solid;
++  border-radius: 10px;
++  font-size: 13px;
++  line-height: 1.5;
++}
++
++.care-alert > svg {
++  flex-shrink: 0;
++  margin-top: 2px;
++}
++
++.care-alert span {
++  flex: 1;
++}
++
++.care-alert button {
++  display: inline-flex;
++  padding: 2px;
++  border: 0;
++  background: transparent;
++  color: inherit;
++}
++
++.care-alert.error {
++  border-color: #f2d5d5;
++  background: #fff4f4;
++  color: #943c3c;
++}
++
++.care-alert.success {
++  border-color: #cde7d2;
++  background: #eff9f0;
++  color: #176332;
++}
++
++.care-summary-grid {
++  display: grid;
++  grid-template-columns: repeat(4, minmax(0, 1fr));
++  border: 1px solid #e1e9e0;
++  border-radius: 14px;
++  background: #ffffff;
++}
++
++.care-summary-item {
++  display: flex;
++  align-items: flex-start;
++  gap: 13px;
++  min-width: 0;
++  padding: 21px;
++}
++
++.care-summary-item + .care-summary-item {
++  border-left: 1px solid #e8eee7;
++}
++
++.care-summary-item > svg {
++  flex-shrink: 0;
++  margin-top: 2px;
++  color: #08752f;
++  font-size: 21px;
++}
++
++.care-summary-item div {
++  display: flex;
++  flex-direction: column;
++  min-width: 0;
++}
++
++.care-summary-item span {
++  color: #78857b;
++  font-size: 11px;
++  font-weight: 700;
++}
++
++.care-summary-item strong {
++  margin-top: 4px;
++  color: #183b25;
++  font-size: 23px;
++  letter-spacing: -0.4px;
++}
++
++.care-summary-item small {
++  margin-top: 4px;
++  color: #8a958c;
++  font-size: 10px;
++  line-height: 1.4;
++}
++
++.care-tabs {
++  display: inline-flex;
++  align-self: flex-start;
++  padding: 4px;
++  border: 1px solid #e0e8df;
++  border-radius: 10px;
++  background: #eaf0e9;
++}
++
++.care-tabs button {
++  display: inline-flex;
++  align-items: center;
++  justify-content: center;
++  gap: 8px;
++  min-height: 42px;
++  padding: 0 16px;
++  border: 0;
++  border-radius: 7px;
++  background: transparent;
++  color: #647568;
++  font-size: 12px;
++  font-weight: 700;
++}
++
++.care-tabs button span {
++  min-width: 21px;
++  padding: 2px 6px;
++  border-radius: 10px;
++  background: rgba(100, 117, 104, 0.1);
++  font-size: 10px;
++}
++
++.care-tabs button.active {
++  background: #ffffff;
++  color: #08752f;
++  box-shadow: 0 2px 8px rgba(28, 64, 35, 0.08);
++}
++
++.care-tabs button.active span {
++  background: #e4f3e7;
++}
++
++.care-panel {
++  padding: 22px;
++  border: 1px solid #e1e9e0;
++  border-radius: 14px;
++  background: #ffffff;
++}
++
++.care-filters {
++  display: grid;
++  grid-template-columns: minmax(180px, 1.4fr) repeat(3, minmax(140px, 1fr)) auto;
++  align-items: end;
++  gap: 14px;
++}
++
++.care-filters label,
++.care-field {
++  display: flex;
++  flex-direction: column;
++  gap: 7px;
++  min-width: 0;
++  color: #344638;
++  font-size: 11px;
++  font-weight: 700;
++}
++
++.care-filters input,
++.care-filters select,
++.care-field input,
++.care-field select,
++.care-field textarea {
++  width: 100%;
++  min-height: 43px;
++  padding: 10px 12px;
++  border: 1px solid #dce6db;
++  border-radius: 8px;
++  outline: none;
++  background: #fbfcfb;
++  color: #344638;
++  font-family: inherit;
++  font-size: 12px;
++  font-weight: 500;
++}
++
++.care-field textarea {
++  min-height: 82px;
++  line-height: 1.55;
++  resize: vertical;
++}
++
++.care-filters input:focus,
++.care-filters select:focus,
++.care-field input:focus,
++.care-field select:focus,
++.care-field textarea:focus {
++  border-color: #08752f;
++  background: #ffffff;
++  box-shadow: 0 0 0 3px rgba(8, 117, 47, 0.09);
++}
++
++.care-filter-actions {
++  flex-wrap: nowrap;
++}
++
++.care-filter-actions button {
++  white-space: nowrap;
++}
++
++.care-section-heading {
++  display: flex;
++  align-items: flex-start;
++  justify-content: space-between;
++  gap: 20px;
++  margin-bottom: 19px;
++}
++
++.care-section-heading h2 {
++  margin: 0 0 5px;
++  color: #183b25;
++  font-size: 16px;
++}
++
++.care-section-heading p {
++  margin: 0;
++  color: #829087;
++  font-size: 12px;
++}
++
++.care-table-wrap {
++  overflow-x: auto;
++}
++
++.care-table {
++  width: 100%;
++  border-collapse: collapse;
++  table-layout: auto;
++}
++
++.care-table th {
++  padding: 11px 13px;
++  border-bottom: 1px solid #dfe8de;
++  background: #f4f7f3;
++  color: #718076;
++  font-size: 10px;
++  font-weight: 800;
++  letter-spacing: 0.45px;
++  text-align: left;
++  text-transform: uppercase;
++  white-space: nowrap;
++}
++
++.care-table th:first-child {
++  border-radius: 8px 0 0 8px;
++}
++
++.care-table th:last-child {
++  border-radius: 0 8px 8px 0;
++}
++
++.care-table td {
++  max-width: 260px;
++  padding: 15px 13px;
++  border-bottom: 1px solid #edf1ec;
++  color: #4b5b4e;
++  font-size: 12px;
++  line-height: 1.55;
++  vertical-align: top;
++}
++
++.care-table tbody tr:last-child td {
++  border-bottom: 0;
++}
++
++.care-table tbody tr:hover {
++  background: #f8fbf7;
++}
++
++.care-table td strong,
++.care-table td small {
++  display: block;
++}
++
++.care-table td strong {
++  color: #273d2d;
++  font-weight: 700;
++}
++
++.care-table td small {
++  margin-top: 4px;
++  color: #879289;
++  font-size: 10px;
++  overflow-wrap: anywhere;
++}
++
++.care-status {
++  display: inline-flex;
++  align-items: center;
++  min-height: 23px;
++  padding: 3px 8px;
++  border-radius: 6px;
++  font-size: 9px;
++  font-weight: 800;
++  white-space: nowrap;
++}
++
++.care-status.success {
++  background: #e6f4e8;
++  color: #167034;
++}
++
++.care-status.warning {
++  background: #fff4d9;
++  color: #8a5a09;
++}
++
++.care-status.danger {
++  background: #fce8e8;
++  color: #a43e3e;
++}
++
++.care-status.neutral {
++  background: #eef1ed;
++  color: #77827a;
++}
++
++.care-icon-button {
++  display: inline-flex;
++  align-items: center;
++  justify-content: center;
++  width: 34px;
++  height: 34px;
++  padding: 0;
++  border: 1px solid #dfe7de;
++  border-radius: 7px;
++  background: #ffffff;
++  color: #52665a;
++}
++
++.care-icon-button:hover:not(:disabled) {
++  border-color: #a8c9af;
++  background: #eef7ef;
++  color: #08752f;
++}
++
++.care-icon-button.danger:hover:not(:disabled) {
++  border-color: #ecc7c7;
++  background: #fff2f2;
++  color: #a43e3e;
++}
++
++.care-icon-button:disabled {
++  opacity: 0.45;
++  cursor: not-allowed;
++}
++
++.care-empty {
++  display: flex;
++  flex-direction: column;
++  align-items: center;
++  justify-content: center;
++  gap: 10px;
++  min-height: 210px;
++  padding: 25px;
++  color: #829087;
++  text-align: center;
++}
++
++.care-empty > svg {
++  color: #77a182;
++  font-size: 29px;
++}
++
++.care-empty h3 {
++  margin: 4px 0 0;
++  color: #2b4231;
++  font-size: 16px;
++}
++
++.care-empty p {
++  max-width: 430px;
++  margin: 0;
++  font-size: 12px;
++  line-height: 1.6;
++}
++
++.care-empty .herd-add-button {
++  margin-top: 8px;
++}
++
++.care-mobile-list {
++  display: none;
++}
++
++.care-chart {
++  width: 100%;
++  height: 320px;
++}
++
++.care-weight-change {
++  font-weight: 700;
++  white-space: nowrap;
++}
++
++.care-weight-change.positive {
++  color: #08752f;
++}
++
++.care-weight-change.negative {
++  color: #a43e3e;
++}
++
++.care-form-grid {
++  display: grid;
++  grid-template-columns: repeat(2, minmax(0, 1fr));
++  gap: 17px;
++}
++
++.care-field-wide {
++  grid-column: 1 / -1;
++}
++
++.care-modal {
++  max-width: 720px;
++}
++
++/* Complete animal history */
++
++.animal-history-modal {
++  max-width: 980px;
++}
++
++.history-tabs {
++  display: flex;
++  gap: 4px;
++  margin: 0 0 22px;
++  padding: 4px;
++  overflow-x: auto;
++  border: 1px solid #e2eae1;
++  border-radius: 10px;
++  background: #f2f6f1;
++  scrollbar-width: thin;
++}
++
++.history-tabs button {
++  display: inline-flex;
++  align-items: center;
++  justify-content: center;
++  flex-shrink: 0;
++  gap: 6px;
++  min-height: 38px;
++  padding: 0 11px;
++  border: 0;
++  border-radius: 7px;
++  background: transparent;
++  color: #68786c;
++  font-size: 11px;
++  font-weight: 700;
++  white-space: nowrap;
++}
++
++.history-tabs button span {
++  padding: 1px 5px;
++  border-radius: 8px;
++  background: #e2eae1;
++  font-size: 9px;
++}
++
++.history-tabs button.active {
++  background: #08752f;
++  color: #ffffff;
++}
++
++.history-tabs button.active span {
++  background: rgba(255, 255, 255, 0.18);
++}
++
++.history-tab-content {
++  min-height: 240px;
++}
++
++.history-entry-list {
++  border-top: 1px solid #e5ece4;
++}
++
++.history-entry {
++  display: grid;
++  grid-template-columns: 115px minmax(0, 1fr);
++  gap: 20px;
++  padding: 19px 0;
++  border-bottom: 1px solid #e5ece4;
++}
++
++.history-entry-date {
++  color: #708075;
++  font-size: 11px;
++  font-weight: 700;
++}
++
++.history-entry-body h4 {
++  margin: 0 0 5px;
++  color: #203d29;
++  font-size: 14px;
++  text-transform: capitalize;
++}
++
++.history-entry-body > p {
++  margin: 0;
++  color: #66776b;
++  font-size: 12px;
++  line-height: 1.55;
++  white-space: pre-wrap;
++}
++
++.history-entry-body dl {
++  display: grid;
++  grid-template-columns: repeat(2, minmax(0, 1fr));
++  gap: 10px 20px;
++  margin: 13px 0 0;
++}
++
++.history-entry-body dl div {
++  min-width: 0;
++}
++
++.history-entry-body dt {
++  color: #8a958c;
++  font-size: 9px;
++  font-weight: 800;
++  letter-spacing: 0.4px;
++  text-transform: uppercase;
++}
++
++.history-entry-body dd {
++  margin: 3px 0 0;
++  color: #44574a;
++  font-size: 11px;
++  line-height: 1.5;
++  overflow-wrap: anywhere;
++  white-space: pre-wrap;
++}
++
++.history-empty {
++  display: flex;
++  flex-direction: column;
++  align-items: center;
++  justify-content: center;
++  gap: 10px;
++  min-height: 190px;
++  color: #8a958c;
++  text-align: center;
++}
++
++.history-empty svg {
++  font-size: 25px;
++}
++
++.history-empty p {
++  margin: 0;
++  font-size: 12px;
++}
++
++.history-overview-actions {
++  justify-content: flex-start;
++  margin-top: 20px;
++}
++
++.history-overview-actions a {
++  text-decoration: none;
++}
++
++.care-tabs button:focus-visible,
++.history-tabs button:focus-visible,
++.care-icon-button:focus-visible,
++.care-alert button:focus-visible {
++  outline: 3px solid rgba(8, 117, 47, 0.24);
++  outline-offset: 2px;
++}
++
++@media (max-width: 1100px) {
++  .care-summary-grid {
++    grid-template-columns: repeat(2, minmax(0, 1fr));
++  }
++
++  .care-summary-item:nth-child(3) {
++    border-left: 0;
++  }
++
++  .care-summary-item:nth-child(n + 3) {
++    border-top: 1px solid #e8eee7;
++  }
++
++  .care-filters {
++    grid-template-columns: repeat(2, minmax(0, 1fr));
++  }
++
++  .care-filter-actions {
++    grid-column: 1 / -1;
++  }
++}
++
++@media (max-width: 760px) {
++  .care-page-heading {
++    flex-direction: column;
++  }
++
++  .care-heading-actions {
++    justify-content: flex-start;
++  }
++
++  .care-table-wrap {
++    display: none;
++  }
++
++  .care-mobile-list {
++    display: grid;
++    gap: 12px;
++  }
++
++  .care-mobile-card {
++    padding: 16px;
++    border: 1px solid #e1e9e0;
++    border-radius: 10px;
++    background: #fbfcfb;
++  }
++
++  .care-mobile-heading {
++    display: flex;
++    align-items: flex-start;
++    justify-content: space-between;
++    gap: 12px;
++    margin-bottom: 14px;
++  }
++
++  .care-mobile-heading span {
++    color: #819087;
++    font-size: 10px;
++  }
++
++  .care-mobile-heading h3 {
++    margin: 4px 0 0;
++    color: #24402c;
++    font-size: 13px;
++  }
++
++  .care-mobile-card dl {
++    display: grid;
++    gap: 10px;
++    margin: 0;
++  }
++
++  .care-mobile-card dl div {
++    display: grid;
++    grid-template-columns: 95px minmax(0, 1fr);
++    gap: 10px;
++  }
++
++  .care-mobile-card dt {
++    color: #829087;
++    font-size: 10px;
++    font-weight: 700;
++  }
++
++  .care-mobile-card dd {
++    margin: 0;
++    color: #405346;
++    font-size: 11px;
++    line-height: 1.5;
++    overflow-wrap: anywhere;
++  }
++
++  .care-record-notes {
++    margin: 14px 0 0;
++    padding-top: 12px;
++    border-top: 1px solid #e7ede6;
++    color: #637368;
++    font-size: 11px;
++    line-height: 1.55;
++    white-space: pre-wrap;
++  }
++
++  .history-entry {
++    grid-template-columns: 1fr;
++    gap: 7px;
++  }
++}
++
++@media (max-width: 600px) {
++  .care-content {
++    gap: 17px;
++  }
++
++  .care-page-heading h1 {
++    font-size: 25px;
++  }
++
++  .care-heading-actions,
++  .care-heading-actions button,
++  .care-filter-actions,
++  .care-filter-actions button {
++    width: 100%;
++  }
++
++  .care-heading-actions button,
++  .care-filter-actions button {
++    justify-content: center;
++  }
++
++  .care-summary-grid {
++    grid-template-columns: 1fr;
++  }
++
++  .care-summary-item + .care-summary-item,
++  .care-summary-item:nth-child(3) {
++    border-top: 1px solid #e8eee7;
++    border-left: 0;
++  }
++
++  .care-summary-item {
++    padding: 17px;
++  }
++
++  .care-tabs {
++    display: grid;
++    grid-template-columns: 1fr 1fr;
++    width: 100%;
++  }
++
++  .care-tabs button {
++    padding: 0 8px;
++  }
++
++  .care-panel {
++    padding: 16px;
++  }
++
++  .care-filters,
++  .care-form-grid {
++    grid-template-columns: 1fr;
++  }
++
++  .care-field-wide,
++  .care-filter-actions {
++    grid-column: auto;
++  }
++
++  .care-chart {
++    height: 260px;
++  }
++
++  .history-entry-body dl {
++    grid-template-columns: 1fr;
++  }
++
++  .history-overview-actions,
++  .history-overview-actions a {
++    width: 100%;
++  }
++}
++
++@media (prefers-reduced-motion: reduce) {
++  .care-content *,
++  .animal-history-modal * {
++    scroll-behavior: auto;
++    transition: none;
++  }
++}
+diff --git a/client/src/components/animal-care/GrowthRecordModal.jsx b/client/src/components/animal-care/GrowthRecordModal.jsx
+new file mode 100644
+index 0000000..1f5be29
+--- /dev/null
++++ b/client/src/components/animal-care/GrowthRecordModal.jsx
+@@ -0,0 +1,231 @@
++import { useState } from "react";
++import { FiAlertCircle, FiTrendingUp, FiX } from "react-icons/fi";
++import {
++  createGrowthRecord,
++  updateGrowthRecord,
++} from "../../services/animal-care.service";
++import {
++  getErrorMessage,
++  getLocalDate,
++  getRecordAnimalLabel,
++  toInputDate,
++} from "../../utils/animalCare";
++
++export default function GrowthRecordModal({
++  record,
++  animals,
++  onClose,
++  onSaved,
++}) {
++  const [form, setForm] = useState(() => ({
++    animal_id: record ? String(record.animal_id) : "",
++    measured_on: record ? toInputDate(record.measured_on) : getLocalDate(),
++    weight_kg: record?.weight_kg ?? "",
++    height_cm: record?.height_cm ?? "",
++    notes: record?.notes || "",
++  }));
++  const [saving, setSaving] = useState(false);
++  const [error, setError] = useState("");
++
++  const handleChange = (event) => {
++    const { name, value } = event.target;
++    setForm((current) => ({ ...current, [name]: value }));
++  };
++
++  const handleSubmit = async (event) => {
++    event.preventDefault();
++    setError("");
++
++    if (!form.animal_id) {
++      setError("Select the animal that was measured.");
++      return;
++    }
++
++    if (!form.measured_on) {
++      setError("Enter the measurement date.");
++      return;
++    }
++
++    if (form.weight_kg === "" && form.height_cm === "") {
++      setError("Enter at least a weight or a height measurement.");
++      return;
++    }
++
++    for (const field of ["weight_kg", "height_cm"]) {
++      if (
++        form[field] !== "" &&
++        (!Number.isFinite(Number(form[field])) || Number(form[field]) <= 0)
++      ) {
++        setError("Weight and height must be positive numbers when provided.");
++        return;
++      }
++    }
++
++    setSaving(true);
++
++    try {
++      const payload = {
++        animal_id: Number(form.animal_id),
++        measured_on: form.measured_on,
++        weight_kg: form.weight_kg === "" ? null : Number(form.weight_kg),
++        height_cm: form.height_cm === "" ? null : Number(form.height_cm),
++        notes: form.notes.trim() || null,
++      };
++
++      if (record) {
++        await updateGrowthRecord(record.growth_record_id, payload);
++      } else {
++        await createGrowthRecord(payload);
++      }
++
++      onSaved(`Growth measurement ${record ? "updated" : "recorded"} successfully.`);
++    } catch (requestError) {
++      setError(
++        getErrorMessage(requestError, "Unable to save the growth measurement."),
++      );
++    } finally {
++      setSaving(false);
++    }
++  };
++
++  return (
++    <div
++      className="herd-modal-overlay"
++      onMouseDown={(event) => {
++        if (event.target === event.currentTarget && !saving) onClose();
++      }}
++    >
++      <div
++        className="herd-modal care-modal"
++        role="dialog"
++        aria-modal="true"
++        aria-labelledby="growth-record-title"
++      >
++        <div className="herd-modal-header">
++          <div>
++            <span className="care-eyebrow">GROWTH MONITORING</span>
++            <h2 id="growth-record-title">
++              {record ? "Edit measurement" : "Record measurement"}
++            </h2>
++            <p>
++              {record
++                ? `Update the measurement for ${getRecordAnimalLabel(record)}.`
++                : "Record weight, height or both for one animal."}
++            </p>
++          </div>
++          <button
++            type="button"
++            className="herd-modal-close"
++            onClick={onClose}
++            disabled={saving}
++            aria-label="Close measurement form"
++          >
++            <FiX />
++          </button>
++        </div>
++
++        <form onSubmit={handleSubmit}>
++          <div className="care-form-grid">
++            <label className="care-field care-field-wide">
++              Animal *
++              <select
++                name="animal_id"
++                value={form.animal_id}
++                onChange={handleChange}
++                required
++                disabled={Boolean(record)}
++              >
++                <option value="">Select animal</option>
++                {animals.map((animal) => (
++                  <option key={animal.animal_id} value={animal.animal_id}>
++                    {animal.tag_number}
++                    {animal.name ? ` · ${animal.name}` : ""}
++                  </option>
++                ))}
++              </select>
++            </label>
++
++            <label className="care-field care-field-wide">
++              Measurement date *
++              <input
++                type="date"
++                name="measured_on"
++                value={form.measured_on}
++                onChange={handleChange}
++                max={getLocalDate()}
++                required
++              />
++            </label>
++
++            <label className="care-field">
++              Weight (kg)
++              <input
++                type="number"
++                name="weight_kg"
++                value={form.weight_kg}
++                onChange={handleChange}
++                min="0.01"
++                step="0.01"
++                placeholder="e.g. 185.50"
++              />
++            </label>
++
++            <label className="care-field">
++              Height (cm)
++              <input
++                type="number"
++                name="height_cm"
++                value={form.height_cm}
++                onChange={handleChange}
++                min="0.01"
++                step="0.01"
++                placeholder="e.g. 128.00"
++              />
++            </label>
++
++            <label className="care-field care-field-wide">
++              Notes
++              <textarea
++                name="notes"
++                value={form.notes}
++                onChange={handleChange}
++                rows={3}
++                placeholder="Body condition, feeding changes or other observations"
++              />
++            </label>
++          </div>
++
++          {error && (
++            <div className="herd-form-error" role="alert">
++              <FiAlertCircle />
++              <span>{error}</span>
++            </div>
++          )}
++
++          <div className="herd-modal-actions">
++            <button
++              type="button"
++              className="herd-cancel-button"
++              onClick={onClose}
++              disabled={saving}
++            >
++              Cancel
++            </button>
++            <button
++              type="submit"
++              className="herd-submit-button"
++              disabled={saving}
++            >
++              <FiTrendingUp />
++              {saving
++                ? "Saving..."
++                : record
++                  ? "Save changes"
++                  : "Record measurement"}
++            </button>
++          </div>
++        </form>
++      </div>
++    </div>
++  );
++}
+diff --git a/client/src/components/animal-care/HealthRecordModal.jsx b/client/src/components/animal-care/HealthRecordModal.jsx
+new file mode 100644
+index 0000000..a0d2d96
+--- /dev/null
++++ b/client/src/components/animal-care/HealthRecordModal.jsx
+@@ -0,0 +1,371 @@
++import { useState } from "react";
++import { FiAlertCircle, FiShield, FiX } from "react-icons/fi";
++import {
++  createHealthRecord,
++  createVaccinationRecord,
++  updateHealthRecord,
++  updateVaccinationRecord,
++} from "../../services/animal-care.service";
++import {
++  getErrorMessage,
++  getLocalDate,
++  getRecordAnimalLabel,
++  toInputDate,
++} from "../../utils/animalCare";
++
++const healthInitial = {
++  animal_id: "",
++  visit_date: getLocalDate(),
++  symptoms: "",
++  diagnosis: "",
++  treatment: "",
++  follow_up_date: "",
++  notes: "",
++};
++
++const vaccinationInitial = {
++  animal_id: "",
++  vaccine_name: "",
++  vaccination_date: getLocalDate(),
++  next_due_date: "",
++  batch_number: "",
++  notes: "",
++};
++
++function getInitialForm(type, record) {
++  if (type === "vaccination") {
++    return record
++      ? {
++          animal_id: String(record.animal_id),
++          vaccine_name: record.vaccine_name || "",
++          vaccination_date: toInputDate(record.vaccination_date),
++          next_due_date: toInputDate(record.next_due_date),
++          batch_number: record.batch_number || "",
++          notes: record.notes || "",
++        }
++      : vaccinationInitial;
++  }
++
++  return record
++    ? {
++        animal_id: String(record.animal_id),
++        visit_date: toInputDate(record.visit_date),
++        symptoms: record.symptoms || "",
++        diagnosis: record.diagnosis || "",
++        treatment: record.treatment || "",
++        follow_up_date: toInputDate(record.follow_up_date),
++        notes: record.notes || "",
++      }
++    : healthInitial;
++}
++
++export default function HealthRecordModal({
++  type,
++  record,
++  animals,
++  onClose,
++  onSaved,
++}) {
++  const isVaccination = type === "vaccination";
++  const [form, setForm] = useState(() => getInitialForm(type, record));
++  const [saving, setSaving] = useState(false);
++  const [error, setError] = useState("");
++
++  const eventDate = isVaccination ? form.vaccination_date : form.visit_date;
++  const title = isVaccination ? "vaccination" : "health visit";
++
++  const handleChange = (event) => {
++    const { name, value } = event.target;
++    setForm((current) => ({ ...current, [name]: value }));
++  };
++
++  const handleSubmit = async (event) => {
++    event.preventDefault();
++    setError("");
++
++    if (!form.animal_id) {
++      setError("Select the animal for this record.");
++      return;
++    }
++
++    if (!eventDate) {
++      setError(`Enter the ${isVaccination ? "vaccination" : "visit"} date.`);
++      return;
++    }
++
++    if (
++      !isVaccination &&
++      !form.symptoms.trim() &&
++      !form.diagnosis.trim() &&
++      !form.treatment.trim()
++    ) {
++      setError("Enter at least the symptoms, diagnosis or treatment.");
++      return;
++    }
++
++    if (isVaccination && !form.vaccine_name.trim()) {
++      setError("Enter the vaccine name.");
++      return;
++    }
++
++    const dueDate = isVaccination
++      ? form.next_due_date
++      : form.follow_up_date;
++
++    if (dueDate && dueDate < eventDate) {
++      setError(
++        `${isVaccination ? "Next due date" : "Follow-up date"} cannot be earlier than the ${isVaccination ? "vaccination" : "visit"} date.`,
++      );
++      return;
++    }
++
++    setSaving(true);
++
++    try {
++      if (isVaccination) {
++        const payload = {
++          animal_id: Number(form.animal_id),
++          vaccine_name: form.vaccine_name.trim(),
++          vaccination_date: form.vaccination_date,
++          next_due_date: form.next_due_date || null,
++          batch_number: form.batch_number.trim() || null,
++          notes: form.notes.trim() || null,
++        };
++
++        if (record) {
++          await updateVaccinationRecord(record.vaccination_record_id, payload);
++        } else {
++          await createVaccinationRecord(payload);
++        }
++      } else {
++        const payload = {
++          animal_id: Number(form.animal_id),
++          visit_date: form.visit_date,
++          symptoms: form.symptoms.trim() || null,
++          diagnosis: form.diagnosis.trim() || null,
++          treatment: form.treatment.trim() || null,
++          follow_up_date: form.follow_up_date || null,
++          notes: form.notes.trim() || null,
++        };
++
++        if (record) {
++          await updateHealthRecord(record.health_record_id, payload);
++        } else {
++          await createHealthRecord(payload);
++        }
++      }
++
++      onSaved(
++        `${isVaccination ? "Vaccination" : "Health visit"} ${record ? "updated" : "recorded"} successfully.`,
++      );
++    } catch (requestError) {
++      setError(
++        getErrorMessage(requestError, `Unable to save this ${title} record.`),
++      );
++    } finally {
++      setSaving(false);
++    }
++  };
++
++  return (
++    <div
++      className="herd-modal-overlay"
++      onMouseDown={(event) => {
++        if (event.target === event.currentTarget && !saving) onClose();
++      }}
++    >
++      <div
++        className="herd-modal care-modal"
++        role="dialog"
++        aria-modal="true"
++        aria-labelledby="care-record-title"
++      >
++        <div className="herd-modal-header">
++          <div>
++            <span className="care-eyebrow">ANIMAL CARE</span>
++            <h2 id="care-record-title">
++              {record ? "Edit" : "Record"} {title}
++            </h2>
++            <p>
++              {record
++                ? `Update the record for ${getRecordAnimalLabel(record)}.`
++                : "Enter a clear clinical record for one animal."}
++            </p>
++          </div>
++          <button
++            type="button"
++            className="herd-modal-close"
++            onClick={onClose}
++            disabled={saving}
++            aria-label="Close record form"
++          >
++            <FiX />
++          </button>
++        </div>
++
++        <form onSubmit={handleSubmit}>
++          <div className="care-form-grid">
++            <label className="care-field care-field-wide">
++              Animal *
++              <select
++                name="animal_id"
++                value={form.animal_id}
++                onChange={handleChange}
++                required
++                disabled={Boolean(record)}
++              >
++                <option value="">Select animal</option>
++                {animals.map((animal) => (
++                  <option key={animal.animal_id} value={animal.animal_id}>
++                    {animal.tag_number}
++                    {animal.name ? ` · ${animal.name}` : ""}
++                  </option>
++                ))}
++              </select>
++            </label>
++
++            {isVaccination ? (
++              <>
++                <label className="care-field">
++                  Vaccine name *
++                  <input
++                    name="vaccine_name"
++                    value={form.vaccine_name}
++                    onChange={handleChange}
++                    maxLength={150}
++                    placeholder="e.g. FMD vaccine"
++                    required
++                  />
++                </label>
++                <label className="care-field">
++                  Batch number
++                  <input
++                    name="batch_number"
++                    value={form.batch_number}
++                    onChange={handleChange}
++                    maxLength={100}
++                    placeholder="Optional batch reference"
++                  />
++                </label>
++                <label className="care-field">
++                  Vaccination date *
++                  <input
++                    type="date"
++                    name="vaccination_date"
++                    value={form.vaccination_date}
++                    onChange={handleChange}
++                    max={getLocalDate()}
++                    required
++                  />
++                </label>
++                <label className="care-field">
++                  Next due date
++                  <input
++                    type="date"
++                    name="next_due_date"
++                    value={form.next_due_date}
++                    onChange={handleChange}
++                    min={form.vaccination_date || undefined}
++                  />
++                </label>
++              </>
++            ) : (
++              <>
++                <label className="care-field">
++                  Visit date *
++                  <input
++                    type="date"
++                    name="visit_date"
++                    value={form.visit_date}
++                    onChange={handleChange}
++                    max={getLocalDate()}
++                    required
++                  />
++                </label>
++                <label className="care-field">
++                  Follow-up date
++                  <input
++                    type="date"
++                    name="follow_up_date"
++                    value={form.follow_up_date}
++                    onChange={handleChange}
++                    min={form.visit_date || undefined}
++                  />
++                </label>
++                <label className="care-field care-field-wide">
++                  Symptoms
++                  <textarea
++                    name="symptoms"
++                    value={form.symptoms}
++                    onChange={handleChange}
++                    rows={3}
++                    placeholder="Observed signs and symptoms"
++                  />
++                </label>
++                <label className="care-field care-field-wide">
++                  Diagnosis
++                  <textarea
++                    name="diagnosis"
++                    value={form.diagnosis}
++                    onChange={handleChange}
++                    rows={2}
++                    placeholder="Diagnosis or suspected condition"
++                  />
++                </label>
++                <label className="care-field care-field-wide">
++                  Treatment
++                  <textarea
++                    name="treatment"
++                    value={form.treatment}
++                    onChange={handleChange}
++                    rows={3}
++                    placeholder="Medicine, dosage and care provided"
++                  />
++                </label>
++              </>
++            )}
++
++            <label className="care-field care-field-wide">
++              Notes
++              <textarea
++                name="notes"
++                value={form.notes}
++                onChange={handleChange}
++                rows={3}
++                placeholder="Additional observations or instructions"
++              />
++            </label>
++          </div>
++
++          {error && (
++            <div className="herd-form-error" role="alert">
++              <FiAlertCircle />
++              <span>{error}</span>
++            </div>
++          )}
++
++          <div className="herd-modal-actions">
++            <button
++              type="button"
++              className="herd-cancel-button"
++              onClick={onClose}
++              disabled={saving}
++            >
++              Cancel
++            </button>
++            <button
++              type="submit"
++              className="herd-submit-button"
++              disabled={saving}
++            >
++              <FiShield />
++              {saving
++                ? "Saving..."
++                : `${record ? "Save changes" : `Record ${title}`}`}
++            </button>
++          </div>
++        </form>
++      </div>
++    </div>
++  );
++}
+diff --git a/client/src/components/dashboard/Sidebar.jsx b/client/src/components/dashboard/Sidebar.jsx
+index 622df9f..345f891 100644
+--- a/client/src/components/dashboard/Sidebar.jsx
++++ b/client/src/components/dashboard/Sidebar.jsx
+@@ -6,6 +6,8 @@ import {
+   FiDroplet,
+   FiPackage,
+   FiHeart,
++  FiShield,
++  FiTrendingUp,
+   FiDollarSign,
+   FiShoppingBag,
+   FiUserCheck,
+@@ -30,6 +32,18 @@ const navigation = [
+     { name: "Milk Production", path: "/milk", icon: FiDroplet },
+     { name: "Feeding Management", path: "/feed", icon: FiPackage },
+     { name: "Breeding Management", path: "/breeding", icon: FiHeart },
++    {
++      name: "Health & Vaccination",
++      path: "/health",
++      icon: FiShield,
++      permission: PERMISSIONS.VIEW_HEALTH,
++    },
++    {
++      name: "Growth Monitoring",
++      path: "/growth",
++      icon: FiTrendingUp,
++      permission: PERMISSIONS.VIEW_GROWTH,
++    },
+   ],
+ },
+   {
+diff --git a/client/src/components/herd/AnimalDetailsModal.jsx b/client/src/components/herd/AnimalDetailsModal.jsx
+index 073f290..93aa1a0 100644
+--- a/client/src/components/herd/AnimalDetailsModal.jsx
++++ b/client/src/components/herd/AnimalDetailsModal.jsx
+@@ -1,20 +1,48 @@
+ import { useEffect, useState } from "react";
+-import { FiX, FiAlertCircle, FiRefreshCw } from "react-icons/fi";
+-import { getAnimalById } from "../../services/herd.service";
++import { Link } from "react-router-dom";
++import {
++  FiActivity,
++  FiAlertCircle,
++  FiCalendar,
++  FiDroplet,
++  FiHeart,
++  FiPackage,
++  FiRefreshCw,
++  FiShield,
++  FiShoppingBag,
++  FiTrendingUp,
++  FiUsers,
++  FiX,
++} from "react-icons/fi";
++import { getAnimalHistory } from "../../services/herd.service";
++import {
++  formatDate,
++  formatMoney,
++  formatNumber,
++} from "../../utils/animalCare";
+ 
+-function formatDate(value) {
+-  if (!value) return "Not provided";
++const EMPTY_HISTORY = {
++  milk: [],
++  feeding: [],
++  breeding: [],
++  health: [],
++  vaccinations: [],
++  growth: [],
++  sales: [],
++  offspring: [],
++};
+ 
+-  const date = new Date(value);
+-
+-  if (Number.isNaN(date.getTime())) return "Not provided";
+-
+-  return date.toLocaleDateString("en-KE", {
+-    day: "numeric",
+-    month: "long",
+-    year: "numeric",
+-  });
+-}
++const HISTORY_TABS = [
++  { id: "overview", label: "Overview", icon: FiUsers },
++  { id: "health", label: "Health", icon: FiActivity, count: "health" },
++  { id: "vaccinations", label: "Vaccines", icon: FiShield, count: "vaccinations" },
++  { id: "growth", label: "Growth", icon: FiTrendingUp, count: "growth" },
++  { id: "milk", label: "Milk", icon: FiDroplet, count: "milk" },
++  { id: "feeding", label: "Feed", icon: FiPackage, count: "feeding" },
++  { id: "breeding", label: "Breeding", icon: FiHeart, count: "breeding" },
++  { id: "sales", label: "Sales", icon: FiShoppingBag, count: "sales" },
++  { id: "offspring", label: "Offspring", icon: FiUsers, count: "offspring" },
++];
+ 
+ function DetailItem({ label, value }) {
+   return (
+@@ -25,8 +53,34 @@ function DetailItem({ label, value }) {
+   );
+ }
+ 
++function HistoryEntries({ records, emptyMessage, children }) {
++  if (!records.length) {
++    return <div className="history-empty"><FiCalendar /><p>{emptyMessage}</p></div>;
++  }
++  return <div className="history-entry-list">{records.map(children)}</div>;
++}
++
++function HistoryEntry({ date, title, subtitle, children }) {
++  return (
++    <article className="history-entry">
++      <div className="history-entry-date">{formatDate(date)}</div>
++      <div className="history-entry-body">
++        <h4>{title}</h4>
++        {subtitle && <p>{subtitle}</p>}
++        {children && <dl>{children}</dl>}
++      </div>
++    </article>
++  );
++}
++
++function HistoryValue({ label, value }) {
++  return <div><dt>{label}</dt><dd>{value || "Not recorded"}</dd></div>;
++}
++
+ export default function AnimalDetailsModal({ animalId, onClose }) {
+   const [animal, setAnimal] = useState(null);
++  const [history, setHistory] = useState(EMPTY_HISTORY);
++  const [activeTab, setActiveTab] = useState("overview");
+   const [loading, setLoading] = useState(true);
+   const [error, setError] = useState("");
+ 
+@@ -34,13 +88,13 @@ export default function AnimalDetailsModal({ animalId, onClose }) {
+     try {
+       setLoading(true);
+       setError("");
+-
+-      const data = await getAnimalById(animalId);
+-      setAnimal(data);
++      const data = await getAnimalHistory(animalId);
++      setAnimal(data.animal);
++      setHistory({ ...EMPTY_HISTORY, ...data.history });
+     } catch (err) {
+       setError(
+         err.response?.data?.message ||
+-        "Unable to load animal details. Please try again."
++          "Unable to load the animal profile and history. Please try again.",
+       );
+     } finally {
+       setLoading(false);
+@@ -48,132 +102,228 @@ export default function AnimalDetailsModal({ animalId, onClose }) {
+   };
+ 
+   useEffect(() => {
++    setActiveTab("overview");
+     loadAnimal();
+   }, [animalId]);
+ 
++  useEffect(() => {
++    const handleEscape = (event) => {
++      if (event.key === "Escape") onClose();
++    };
++    document.addEventListener("keydown", handleEscape);
++    return () => document.removeEventListener("keydown", handleEscape);
++  }, [onClose]);
++
++  const totalRecords = Object.values(history).reduce(
++    (sum, records) => sum + records.length,
++    0,
++  );
++
+   return (
+     <div
+       className="herd-modal-overlay"
+-      onClick={onClose}
++      onMouseDown={(event) => {
++        if (event.target === event.currentTarget) onClose();
++      }}
+     >
+       <div
+-        className="herd-modal animal-details-modal"
++        className="herd-modal animal-details-modal animal-history-modal"
++        role="dialog"
++        aria-modal="true"
++        aria-labelledby="animal-history-title"
+         onClick={(event) => event.stopPropagation()}
+       >
+         <div className="herd-modal-header">
+           <div>
+-            <h2>Animal Details</h2>
+-            <p>View the animal's registered information.</p>
++            <span className="care-eyebrow">COMPLETE ANIMAL RECORD</span>
++            <h2 id="animal-history-title">Animal Profile & History</h2>
++            <p>Identity, parentage and linked farm records in one place.</p>
+           </div>
+-
+-          <button
+-            type="button"
+-            className="herd-modal-close"
+-            onClick={onClose}
+-            aria-label="Close animal details"
+-          >
++          <button type="button" className="herd-modal-close" onClick={onClose} aria-label="Close animal history">
+             <FiX />
+           </button>
+         </div>
+ 
+         {loading ? (
+-          <div className="animal-details-state">
++          <div className="animal-details-state" role="status">
+             <FiRefreshCw className="animal-details-spinner" />
+-            <p>Loading animal details...</p>
++            <p>Loading the complete animal history...</p>
+           </div>
+         ) : error ? (
+-          <div className="animal-details-state animal-details-error">
+-            <FiAlertCircle size={24} />
+-            <p>{error}</p>
+-
+-            <button
+-              type="button"
+-              className="herd-submit-button"
+-              onClick={loadAnimal}
+-            >
+-              Try Again
+-            </button>
++          <div className="animal-details-state animal-details-error" role="alert">
++            <FiAlertCircle size={24} /><p>{error}</p>
++            <button type="button" className="herd-submit-button" onClick={loadAnimal}>Try Again</button>
+           </div>
+         ) : animal ? (
+           <>
+             <div className="animal-details-profile">
+-              <div className="animal-details-avatar">
+-                {animal.name
+-                  ? animal.name.charAt(0).toUpperCase()
+-                  : "A"}
+-              </div>
+-
++              <div className="animal-details-avatar">{(animal.name || animal.tag_number || "A").charAt(0).toUpperCase()}</div>
+               <div>
+                 <h3>{animal.name || "Unnamed Animal"}</h3>
+-                <p>Tag: {animal.tag_number}</p>
+-                <span
+-                  className={`animal-details-status ${
+-                    animal.status === "ACTIVE" ? "active" : "inactive"
+-                  }`}
+-                >
+-                  {animal.status || "UNKNOWN"}
+-                </span>
++                <p>Tag: {animal.tag_number} · {totalRecords} linked records</p>
++                <span className={`animal-details-status ${animal.status === "ACTIVE" ? "active" : "inactive"}`}>{animal.status || "UNKNOWN"}</span>
+               </div>
+             </div>
+ 
+-            <div className="animal-details-section">
+-              <h3>Identification Information</h3>
+-
+-              <div className="animal-details-grid">
+-                <DetailItem
+-                  label="Tag Number"
+-                  value={animal.tag_number}
+-                />
+-                <DetailItem
+-                  label="Animal Name"
+-                  value={animal.name}
+-                />
+-                <DetailItem
+-                  label="Species"
+-                  value={animal.species}
+-                />
+-                <DetailItem
+-                  label="Breed"
+-                  value={animal.breed}
+-                />
+-                <DetailItem
+-                  label="Sex"
+-                  value={animal.sex}
+-                />
+-                <DetailItem
+-                  label="Date of Birth"
+-                  value={formatDate(animal.date_of_birth)}
+-                />
+-              </div>
++            <div className="history-tabs" role="tablist" aria-label="Animal history sections">
++              {HISTORY_TABS.map((tab) => {
++                const Icon = tab.icon;
++                return (
++                  <button
++                    type="button"
++                    role="tab"
++                    aria-selected={activeTab === tab.id}
++                    className={activeTab === tab.id ? "active" : ""}
++                    key={tab.id}
++                    onClick={() => setActiveTab(tab.id)}
++                  >
++                    <Icon /> {tab.label}
++                    {tab.count && <span>{history[tab.count].length}</span>}
++                  </button>
++                );
++              })}
+             </div>
+ 
+-            <div className="animal-details-section">
+-              <h3>Additional Information</h3>
+-
+-              <div className="animal-details-grid">
+-                <DetailItem
+-                  label="Farm ID"
+-                  value={animal.farm_id}
+-                />
+-                <DetailItem
+-                  label="Registration Date"
+-                  value={formatDate(animal.created_at)}
+-                />
+-              </div>
++            <div className="history-tab-content" role="tabpanel">
++              {activeTab === "overview" && (
++                <>
++                  <div className="animal-details-section">
++                    <h3>Identification & parentage</h3>
++                    <div className="animal-details-grid">
++                      <DetailItem label="Tag Number" value={animal.tag_number} />
++                      <DetailItem label="Animal Name" value={animal.name} />
++                      <DetailItem label="Species" value={animal.species} />
++                      <DetailItem label="Breed" value={animal.breed} />
++                      <DetailItem label="Sex" value={animal.sex} />
++                      <DetailItem label="Date of Birth" value={formatDate(animal.date_of_birth)} />
++                      <DetailItem label="Dam" value={animal.dam_tag_number ? `${animal.dam_tag_number}${animal.dam_name ? ` · ${animal.dam_name}` : ""}` : null} />
++                      <DetailItem label="Sire" value={animal.sire_tag_number ? `${animal.sire_tag_number}${animal.sire_name ? ` · ${animal.sire_name}` : ""}` : null} />
++                      <DetailItem label="Registration Date" value={formatDate(animal.created_at)} />
++                      <DetailItem label="Farm ID" value={animal.farm_id} />
++                    </div>
++                  </div>
++                  {animal.calf_id && (
++                    <div className="animal-details-section">
++                      <h3>Calf lifecycle</h3>
++                      <div className="animal-details-grid">
++                        <DetailItem label="Birth Weight" value={animal.birth_weight_kg ? formatNumber(animal.birth_weight_kg, " kg") : null} />
++                        <DetailItem label="Weaning Date" value={formatDate(animal.weaning_date)} />
++                        <DetailItem label="Weaning Weight" value={animal.weaning_weight_kg ? formatNumber(animal.weaning_weight_kg, " kg") : null} />
++                        <DetailItem label="Main Herd Entry" value={formatDate(animal.herd_entry_date)} />
++                      </div>
++                    </div>
++                  )}
++                  <div className="history-overview-actions">
++                    <Link to="/health" className="herd-submit-button"><FiActivity /> Manage health</Link>
++                    <Link to="/growth" className="herd-cancel-button"><FiTrendingUp /> Manage growth</Link>
++                  </div>
++                </>
++              )}
++
++              {activeTab === "health" && (
++                <HistoryEntries records={history.health} emptyMessage="No health visits have been recorded for this animal.">
++                  {(record) => (
++                    <HistoryEntry key={record.health_record_id} date={record.visit_date} title={record.diagnosis || "Health visit"} subtitle={record.treatment || "No treatment recorded"}>
++                      <HistoryValue label="Symptoms" value={record.symptoms} />
++                      <HistoryValue label="Follow-up" value={formatDate(record.follow_up_date)} />
++                      <HistoryValue label="Attended by" value={record.attended_by_name} />
++                      <HistoryValue label="Notes" value={record.notes} />
++                    </HistoryEntry>
++                  )}
++                </HistoryEntries>
++              )}
++
++              {activeTab === "vaccinations" && (
++                <HistoryEntries records={history.vaccinations} emptyMessage="No vaccinations have been recorded for this animal.">
++                  {(record) => (
++                    <HistoryEntry key={record.vaccination_record_id} date={record.vaccination_date} title={record.vaccine_name} subtitle={record.batch_number ? `Batch ${record.batch_number}` : "No batch number recorded"}>
++                      <HistoryValue label="Next due" value={formatDate(record.next_due_date)} />
++                      <HistoryValue label="Administered by" value={record.administered_by_name} />
++                      <HistoryValue label="Notes" value={record.notes} />
++                    </HistoryEntry>
++                  )}
++                </HistoryEntries>
++              )}
++
++              {activeTab === "growth" && (
++                <HistoryEntries records={history.growth} emptyMessage="No growth measurements have been recorded for this animal.">
++                  {(record) => (
++                    <HistoryEntry key={record.growth_record_id} date={record.measured_on} title={record.weight_kg ? formatNumber(record.weight_kg, " kg") : "Measurement"} subtitle={record.notes}>
++                      <HistoryValue label="Weight" value={record.weight_kg ? formatNumber(record.weight_kg, " kg") : null} />
++                      <HistoryValue label="Height" value={record.height_cm ? formatNumber(record.height_cm, " cm") : null} />
++                    </HistoryEntry>
++                  )}
++                </HistoryEntries>
++              )}
++
++              {activeTab === "milk" && (
++                <HistoryEntries records={history.milk} emptyMessage="No milk production has been recorded for this animal.">
++                  {(record) => (
++                    <HistoryEntry key={record.milk_record_id} date={record.record_date} title={formatNumber(record.quantity_litres, " L")} subtitle={record.session ? `${record.session} session` : "Session not recorded"}>
++                      <HistoryValue label="Recorded by" value={record.recorded_by_name} />
++                      <HistoryValue label="Notes" value={record.notes} />
++                    </HistoryEntry>
++                  )}
++                </HistoryEntries>
++              )}
++
++              {activeTab === "feeding" && (
++                <HistoryEntries records={history.feeding} emptyMessage="No animal-specific feed records are linked to this animal.">
++                  {(record) => (
++                    <HistoryEntry key={record.feed_record_id} date={record.recorded_at} title={record.feed_type} subtitle={`${formatNumber(record.quantity)} ${record.unit}`}>
++                      <HistoryValue label="Cost" value={record.cost === null ? null : formatMoney(record.cost)} />
++                      <HistoryValue label="Recorded by" value={record.recorded_by_name} />
++                    </HistoryEntry>
++                  )}
++                </HistoryEntries>
++              )}
++
++              {activeTab === "breeding" && (
++                <HistoryEntries records={history.breeding} emptyMessage="No breeding events have been recorded for this animal.">
++                  {(record) => (
++                    <HistoryEntry key={record.breeding_event_id} date={record.event_date} title={String(record.event_type || "Breeding event").replaceAll("_", " ")} subtitle={record.outcome}>
++                      <HistoryValue label="Sire reference" value={record.sire_reference} />
++                      <HistoryValue label="Expected due date" value={formatDate(record.expected_due_date)} />
++                      <HistoryValue label="Recorded by" value={record.recorded_by_name} />
++                      <HistoryValue label="Notes" value={record.notes} />
++                    </HistoryEntry>
++                  )}
++                </HistoryEntries>
++              )}
++
++              {activeTab === "sales" && (
++                <HistoryEntries records={history.sales} emptyMessage="No sales are linked to this animal.">
++                  {(record) => (
++                    <HistoryEntry key={record.sale_id} date={record.sale_date} title={record.product_description} subtitle={formatMoney(record.total_amount)}>
++                      <HistoryValue label="Buyer" value={record.buyer_name} />
++                      <HistoryValue label="Quantity" value={`${formatNumber(record.quantity)} ${record.unit}`} />
++                      <HistoryValue label="Unit price" value={formatMoney(record.unit_price)} />
++                      <HistoryValue label="Recorded by" value={record.recorded_by_name} />
++                    </HistoryEntry>
++                  )}
++                </HistoryEntries>
++              )}
++
++              {activeTab === "offspring" && (
++                <HistoryEntries records={history.offspring} emptyMessage="No registered offspring are linked to this animal.">
++                  {(record) => (
++                    <HistoryEntry key={record.calf_id} date={record.birth_date} title={record.calf_name || record.calf_tag_number || `Calf ${record.calf_id}`} subtitle={[record.calf_breed, record.calf_sex].filter(Boolean).join(" · ") || "Calf record"}>
++                      <HistoryValue label="Tag" value={record.calf_tag_number} />
++                      <HistoryValue label="Birth weight" value={record.birth_weight_kg ? formatNumber(record.birth_weight_kg, " kg") : null} />
++                      <HistoryValue label="Weaning" value={formatDate(record.weaning_date)} />
++                      <HistoryValue label="Herd entry" value={formatDate(record.herd_entry_date)} />
++                    </HistoryEntry>
++                  )}
++                </HistoryEntries>
++              )}
+             </div>
+           </>
+         ) : null}
+ 
+         <div className="herd-modal-actions">
+-          <button
+-            type="button"
+-            className="herd-cancel-button"
+-            onClick={onClose}
+-          >
+-            Close
+-          </button>
++          <button type="button" className="herd-cancel-button" onClick={onClose}>Close</button>
+         </div>
+       </div>
+     </div>
+   );
+-}
+\ No newline at end of file
++}
+diff --git a/client/src/main.jsx b/client/src/main.jsx
+index 362ef9c..2ebd384 100644
+--- a/client/src/main.jsx
++++ b/client/src/main.jsx
+@@ -4,6 +4,7 @@ import App from "./App.jsx";
+ import { AuthProvider } from "./context/AuthContext.jsx";
+ 
+ import "./styles.css";
++import "./animal-care.css";
+ 
+ createRoot(document.getElementById("root")).render(
+   <React.StrictMode>
+diff --git a/client/src/pages/GrowthPage.jsx b/client/src/pages/GrowthPage.jsx
+new file mode 100644
+index 0000000..84495b1
+--- /dev/null
++++ b/client/src/pages/GrowthPage.jsx
+@@ -0,0 +1,333 @@
++import { useCallback, useEffect, useMemo, useState } from "react";
++import {
++  FiAlertCircle,
++  FiCheckCircle,
++  FiEdit2,
++  FiPlus,
++  FiRefreshCw,
++  FiTrendingUp,
++  FiTrash2,
++  FiUsers,
++  FiX,
++} from "react-icons/fi";
++import {
++  Bar,
++  BarChart,
++  CartesianGrid,
++  Line,
++  LineChart,
++  ResponsiveContainer,
++  Tooltip,
++  XAxis,
++  YAxis,
++} from "recharts";
++import Sidebar from "../components/dashboard/Sidebar";
++import DashboardHeader from "../components/dashboard/DashboardHeader";
++import MobileNavigation from "../components/dashboard/MobileNavigation";
++import GrowthRecordModal from "../components/animal-care/GrowthRecordModal";
++import { useAuth } from "../context/AuthContext";
++import { getAnimals } from "../services/herd.service";
++import {
++  deleteGrowthRecord,
++  getGrowthRecords,
++} from "../services/animal-care.service";
++import {
++  CARE_DELETE_ROLES,
++  CARE_MANAGER_ROLES,
++  formatDate,
++  formatNumber,
++  getErrorMessage,
++  getRecordAnimalLabel,
++  toInputDate,
++} from "../utils/animalCare";
++
++const EMPTY_FILTERS = { animal_id: "", start_date: "", end_date: "" };
++
++export default function GrowthPage() {
++  const { user, logout } = useAuth();
++  const [sidebarOpen, setSidebarOpen] = useState(false);
++  const [animals, setAnimals] = useState([]);
++  const [records, setRecords] = useState([]);
++  const [filters, setFilters] = useState(EMPTY_FILTERS);
++  const [appliedFilters, setAppliedFilters] = useState(EMPTY_FILTERS);
++  const [loading, setLoading] = useState(true);
++  const [error, setError] = useState("");
++  const [success, setSuccess] = useState("");
++  const [modalRecord, setModalRecord] = useState(undefined);
++  const [showModal, setShowModal] = useState(false);
++  const [busyId, setBusyId] = useState(null);
++
++  const canManage = CARE_MANAGER_ROLES.includes(user?.role);
++  const canDelete = CARE_DELETE_ROLES.includes(user?.role);
++
++  useEffect(() => {
++    let active = true;
++    getAnimals()
++      .then((data) => {
++        if (active) setAnimals(data);
++      })
++      .catch((requestError) => {
++        if (active) setError(getErrorMessage(requestError, "Unable to load animals."));
++      });
++    return () => {
++      active = false;
++    };
++  }, []);
++
++  const loadRecords = useCallback(async () => {
++    setLoading(true);
++    setError("");
++    try {
++      setRecords(await getGrowthRecords(appliedFilters));
++    } catch (requestError) {
++      setError(getErrorMessage(requestError, "Unable to load growth records."));
++    } finally {
++      setLoading(false);
++    }
++  }, [appliedFilters]);
++
++  useEffect(() => {
++    loadRecords();
++  }, [loadRecords]);
++
++  const latestWeights = useMemo(() => {
++    const byAnimal = new Map();
++    records.forEach((record) => {
++      if (
++        record.weight_kg !== null &&
++        record.weight_kg !== undefined &&
++        !byAnimal.has(record.animal_id)
++      ) {
++        byAnimal.set(record.animal_id, record);
++      }
++    });
++    return [...byAnimal.values()];
++  }, [records]);
++
++  const averageLatestWeight = latestWeights.length
++    ? latestWeights.reduce((sum, record) => sum + Number(record.weight_kg), 0) /
++      latestWeights.length
++    : 0;
++
++  const weightChanges = useMemo(() => {
++    const changes = new Map();
++    records.forEach((record, index) => {
++      if (record.weight_kg === null || record.weight_kg === undefined) return;
++      const older = records.slice(index + 1).find(
++        (candidate) =>
++          candidate.animal_id === record.animal_id &&
++          candidate.weight_kg !== null &&
++          candidate.weight_kg !== undefined,
++      );
++      if (older) {
++        changes.set(
++          record.growth_record_id,
++          Number(record.weight_kg) - Number(older.weight_kg),
++        );
++      }
++    });
++    return changes;
++  }, [records]);
++
++  const chartData = useMemo(() => {
++    if (appliedFilters.animal_id) {
++      return [...records]
++        .filter((record) => record.weight_kg !== null && record.weight_kg !== undefined)
++        .sort((a, b) => toInputDate(a.measured_on).localeCompare(toInputDate(b.measured_on)))
++        .map((record) => ({
++          label: formatDate(record.measured_on),
++          weight: Number(record.weight_kg),
++        }));
++    }
++
++    return latestWeights.map((record) => ({
++      label: record.tag_number || `Animal ${record.animal_id}`,
++      weight: Number(record.weight_kg),
++    }));
++  }, [appliedFilters.animal_id, latestWeights, records]);
++
++  const handleFilterChange = (event) => {
++    const { name, value } = event.target;
++    setFilters((current) => ({ ...current, [name]: value }));
++  };
++
++  const applyFilters = (event) => {
++    event.preventDefault();
++    if (
++      filters.start_date &&
++      filters.end_date &&
++      filters.start_date > filters.end_date
++    ) {
++      setError("Start date cannot be later than end date.");
++      return;
++    }
++    setError("");
++    setAppliedFilters({ ...filters });
++  };
++
++  const resetFilters = () => {
++    setFilters(EMPTY_FILTERS);
++    setAppliedFilters(EMPTY_FILTERS);
++  };
++
++  const openCreate = () => {
++    setModalRecord(null);
++    setShowModal(true);
++  };
++
++  const openEdit = (record) => {
++    setModalRecord(record);
++    setShowModal(true);
++  };
++
++  const handleSaved = async (message) => {
++    setShowModal(false);
++    setSuccess(message);
++    await loadRecords();
++  };
++
++  const handleDelete = async (record) => {
++    if (
++      !window.confirm(
++        `Delete the measurement for ${getRecordAnimalLabel(record)} dated ${formatDate(record.measured_on)}? This action cannot be undone.`,
++      )
++    ) {
++      return;
++    }
++
++    setBusyId(record.growth_record_id);
++    setError("");
++    setSuccess("");
++    try {
++      await deleteGrowthRecord(record.growth_record_id);
++      setSuccess("Growth measurement deleted successfully.");
++      await loadRecords();
++    } catch (requestError) {
++      setError(getErrorMessage(requestError, "Unable to delete this measurement."));
++    } finally {
++      setBusyId(null);
++    }
++  };
++
++  const renderActions = (record) => {
++    if (!canManage && !canDelete) return null;
++    return (
++      <div className="care-row-actions">
++        {canManage && (
++          <button type="button" className="care-icon-button" onClick={() => openEdit(record)} disabled={busyId === record.growth_record_id} aria-label="Edit growth measurement" title="Edit measurement">
++            <FiEdit2 />
++          </button>
++        )}
++        {canDelete && (
++          <button type="button" className="care-icon-button danger" onClick={() => handleDelete(record)} disabled={busyId === record.growth_record_id} aria-label="Delete growth measurement" title="Delete measurement">
++            <FiTrash2 />
++          </button>
++        )}
++      </div>
++    );
++  };
++
++  return (
++    <div className="dashboard-layout">
++      <Sidebar open={sidebarOpen} onClose={() => setSidebarOpen(false)} onLogout={logout} />
++      <main className="dashboard-main">
++        <DashboardHeader
++          user={user}
++          onMenuClick={() => setSidebarOpen(true)}
++          title="Growth Monitoring"
++          subtitle="Track weight and height changes across the herd."
++        />
++        <div className="dashboard-content care-content">
++          <section className="care-page-heading">
++            <div>
++              <span className="care-eyebrow">HERD DEVELOPMENT</span>
++              <h1>Growth Monitoring</h1>
++              <p>Keep a dated measurement history and identify each animal’s development trend.</p>
++            </div>
++            <div className="care-heading-actions">
++              <button type="button" className="herd-refresh-button" onClick={loadRecords} disabled={loading}>
++                <FiRefreshCw className={loading ? "refresh-spinning" : ""} /> Refresh
++              </button>
++              {canManage && (
++                <button type="button" className="herd-add-button" onClick={openCreate}>
++                  <FiPlus /> Record Measurement
++                </button>
++              )}
++            </div>
++          </section>
++
++          {error && (
++            <div className="care-alert error" role="alert"><FiAlertCircle /><span>{error}</span><button type="button" onClick={() => setError("")} aria-label="Dismiss error"><FiX /></button></div>
++          )}
++          {success && (
++            <div className="care-alert success" role="status"><FiCheckCircle /><span>{success}</span><button type="button" onClick={() => setSuccess("")} aria-label="Dismiss message"><FiX /></button></div>
++          )}
++
++          <section className="care-summary-grid" aria-label="Growth summary">
++            <article className="care-summary-item"><FiTrendingUp /><div><span>Measurements</span><strong>{records.length}</strong></div></article>
++            <article className="care-summary-item"><FiUsers /><div><span>Animals measured</span><strong>{new Set(records.map((record) => record.animal_id)).size}</strong></div></article>
++            <article className="care-summary-item"><FiTrendingUp /><div><span>Average latest weight</span><strong>{formatNumber(averageLatestWeight, " kg")}</strong></div></article>
++            <article className="care-summary-item"><FiCheckCircle /><div><span>Animals with weight</span><strong>{latestWeights.length}</strong></div></article>
++          </section>
++
++          <section className="care-panel">
++            <form className="care-filters" onSubmit={applyFilters}>
++              <label>Animal
++                <select name="animal_id" value={filters.animal_id} onChange={handleFilterChange}>
++                  <option value="">All animals</option>
++                  {animals.map((animal) => <option key={animal.animal_id} value={animal.animal_id}>{animal.tag_number}{animal.name ? ` · ${animal.name}` : ""}</option>)}
++                </select>
++              </label>
++              <label>From date<input type="date" name="start_date" value={filters.start_date} onChange={handleFilterChange} max={filters.end_date || undefined} /></label>
++              <label>To date<input type="date" name="end_date" value={filters.end_date} onChange={handleFilterChange} min={filters.start_date || undefined} /></label>
++              <div className="care-filter-actions"><button type="submit" className="herd-add-button">Apply filters</button><button type="button" className="herd-refresh-button" onClick={resetFilters}>Clear</button></div>
++            </form>
++          </section>
++
++          <section className="care-panel care-chart-panel">
++            <div className="care-section-heading">
++              <div><h2>{appliedFilters.animal_id ? "Weight trend" : "Latest recorded weights"}</h2><p>{appliedFilters.animal_id ? "Measurements shown from oldest to newest." : "Select one animal to see change over time."}</p></div>
++            </div>
++            {loading ? <div className="care-empty"><FiRefreshCw className="refresh-spinning" /><p>Preparing growth chart...</p></div> : chartData.length === 0 ? <div className="care-empty"><FiTrendingUp /><p>No weight measurements are available for this selection.</p></div> : (
++              <div className="care-chart" aria-label="Growth weight chart">
++                <ResponsiveContainer width="100%" height="100%">
++                  {appliedFilters.animal_id ? (
++                    <LineChart data={chartData} margin={{ top: 10, right: 20, left: 0, bottom: 5 }}>
++                      <CartesianGrid strokeDasharray="3 3" /><XAxis dataKey="label" /><YAxis unit=" kg" /><Tooltip formatter={(value) => `${formatNumber(value)} kg`} /><Line type="monotone" dataKey="weight" name="Weight" stroke="#08752f" strokeWidth={3} dot={{ r: 4 }} />
++                    </LineChart>
++                  ) : (
++                    <BarChart data={chartData} margin={{ top: 10, right: 20, left: 0, bottom: 5 }}>
++                      <CartesianGrid strokeDasharray="3 3" /><XAxis dataKey="label" /><YAxis unit=" kg" /><Tooltip formatter={(value) => `${formatNumber(value)} kg`} /><Bar dataKey="weight" name="Latest weight" fill="#08752f" radius={[5, 5, 0, 0]} />
++                    </BarChart>
++                  )}
++                </ResponsiveContainer>
++              </div>
++            )}
++          </section>
++
++          <section className="care-panel care-records-panel">
++            <div className="care-section-heading"><div><h2>Measurement history</h2><p>{records.length} records in the selected period.</p></div></div>
++            {loading ? <div className="care-empty"><FiRefreshCw className="refresh-spinning" /><p>Loading measurements...</p></div> : records.length === 0 ? (
++              <div className="care-empty"><FiTrendingUp /><h3>No growth measurements found</h3><p>Try different filters or record the first measurement.</p>{canManage && <button type="button" className="herd-add-button" onClick={openCreate}><FiPlus /> Record Measurement</button>}</div>
++            ) : (
++              <>
++                <div className="care-table-wrap"><table className="care-table"><thead><tr><th>Date</th><th>Animal</th><th>Weight</th><th>Change</th><th>Height</th><th>Notes</th>{(canManage || canDelete) && <th>Actions</th>}</tr></thead><tbody>
++                  {records.map((record) => {
++                    const change = weightChanges.get(record.growth_record_id);
++                    return <tr key={record.growth_record_id}><td>{formatDate(record.measured_on)}</td><td><strong>{getRecordAnimalLabel(record)}</strong></td><td>{record.weight_kg === null || record.weight_kg === undefined ? "—" : formatNumber(record.weight_kg, " kg")}</td><td>{change === undefined ? "—" : <span className={`care-weight-change ${change >= 0 ? "positive" : "negative"}`}>{change > 0 ? "+" : ""}{formatNumber(change)} kg</span>}</td><td>{record.height_cm === null || record.height_cm === undefined ? "—" : formatNumber(record.height_cm, " cm")}</td><td>{record.notes || "—"}</td>{(canManage || canDelete) && <td>{renderActions(record)}</td>}</tr>;
++                  })}
++                </tbody></table></div>
++                <div className="care-mobile-list">{records.map((record) => {
++                  const change = weightChanges.get(record.growth_record_id);
++                  return <article className="care-mobile-card" key={record.growth_record_id}><div className="care-mobile-heading"><div><span>{formatDate(record.measured_on)}</span><h3>{getRecordAnimalLabel(record)}</h3></div>{renderActions(record)}</div><dl><div><dt>Weight</dt><dd>{record.weight_kg === null || record.weight_kg === undefined ? "Not recorded" : formatNumber(record.weight_kg, " kg")}</dd></div><div><dt>Change</dt><dd>{change === undefined ? "No earlier weight" : `${change > 0 ? "+" : ""}${formatNumber(change)} kg`}</dd></div><div><dt>Height</dt><dd>{record.height_cm === null || record.height_cm === undefined ? "Not recorded" : formatNumber(record.height_cm, " cm")}</dd></div></dl>{record.notes && <p className="care-record-notes">{record.notes}</p>}</article>;
++                })}</div>
++              </>
++            )}
++          </section>
++        </div>
++        <MobileNavigation />
++      </main>
++      {showModal && <GrowthRecordModal record={modalRecord} animals={animals} onClose={() => setShowModal(false)} onSaved={handleSaved} />}
++    </div>
++  );
++}
+diff --git a/client/src/pages/HealthPage.jsx b/client/src/pages/HealthPage.jsx
+new file mode 100644
+index 0000000..5a2d844
+--- /dev/null
++++ b/client/src/pages/HealthPage.jsx
+@@ -0,0 +1,495 @@
++import { useCallback, useEffect, useMemo, useState } from "react";
++import {
++  FiActivity,
++  FiAlertCircle,
++  FiCalendar,
++  FiCheckCircle,
++  FiEdit2,
++  FiPlus,
++  FiRefreshCw,
++  FiShield,
++  FiTrash2,
++  FiUsers,
++  FiX,
++} from "react-icons/fi";
++import Sidebar from "../components/dashboard/Sidebar";
++import DashboardHeader from "../components/dashboard/DashboardHeader";
++import MobileNavigation from "../components/dashboard/MobileNavigation";
++import HealthRecordModal from "../components/animal-care/HealthRecordModal";
++import { useAuth } from "../context/AuthContext";
++import { getAnimals } from "../services/herd.service";
++import {
++  deleteHealthRecord,
++  deleteVaccinationRecord,
++  getHealthRecords,
++  getVaccinationRecords,
++} from "../services/animal-care.service";
++import {
++  CARE_DELETE_ROLES,
++  CARE_MANAGER_ROLES,
++  formatDate,
++  getErrorMessage,
++  getLocalDate,
++  getRecordAnimalLabel,
++  isDueSoon,
++  isPastDate,
++  toInputDate,
++} from "../utils/animalCare";
++
++const EMPTY_FILTERS = {
++  animal_id: "",
++  start_date: "",
++  end_date: "",
++  status: "ALL",
++};
++
++function DueBadge({ date, emptyLabel = "No follow-up" }) {
++  if (!date) return <span className="care-status neutral">{emptyLabel}</span>;
++  const status = isPastDate(date)
++    ? "Overdue"
++    : toInputDate(date) === getLocalDate()
++      ? "Due today"
++      : "Scheduled";
++  return (
++    <span
++      className={`care-status ${status === "Overdue" ? "danger" : status === "Due today" ? "warning" : "success"}`}
++    >
++      {status}
++    </span>
++  );
++}
++
++function RecordActions({ record, type, canManage, canDelete, busy, onEdit, onDelete }) {
++  if (!canManage && !canDelete) return null;
++  const id = type === "health" ? record.health_record_id : record.vaccination_record_id;
++
++  return (
++    <div className="care-row-actions">
++      {canManage && (
++        <button
++          type="button"
++          className="care-icon-button"
++          onClick={() => onEdit(record)}
++          disabled={busy}
++          aria-label={`Edit ${type} record`}
++          title={`Edit ${type} record`}
++        >
++          <FiEdit2 />
++        </button>
++      )}
++      {canDelete && (
++        <button
++          type="button"
++          className="care-icon-button danger"
++          onClick={() => onDelete(record)}
++          disabled={busy}
++          aria-label={`Delete ${type} record ${id}`}
++          title={`Delete ${type} record`}
++        >
++          <FiTrash2 />
++        </button>
++      )}
++    </div>
++  );
++}
++
++export default function HealthPage() {
++  const { user, logout } = useAuth();
++  const [sidebarOpen, setSidebarOpen] = useState(false);
++  const [activeTab, setActiveTab] = useState("health");
++  const [animals, setAnimals] = useState([]);
++  const [healthRecords, setHealthRecords] = useState([]);
++  const [vaccinationRecords, setVaccinationRecords] = useState([]);
++  const [filters, setFilters] = useState(EMPTY_FILTERS);
++  const [appliedFilters, setAppliedFilters] = useState(EMPTY_FILTERS);
++  const [loading, setLoading] = useState(true);
++  const [error, setError] = useState("");
++  const [success, setSuccess] = useState("");
++  const [modal, setModal] = useState(null);
++  const [busyId, setBusyId] = useState(null);
++
++  const canManage = CARE_MANAGER_ROLES.includes(user?.role);
++  const canDelete = CARE_DELETE_ROLES.includes(user?.role);
++
++  useEffect(() => {
++    let active = true;
++    getAnimals()
++      .then((data) => {
++        if (active) setAnimals(data);
++      })
++      .catch((requestError) => {
++        if (active) {
++          setError(getErrorMessage(requestError, "Unable to load farm animals."));
++        }
++      });
++    return () => {
++      active = false;
++    };
++  }, []);
++
++  const loadRecords = useCallback(async () => {
++    setLoading(true);
++    setError("");
++    try {
++      const [health, vaccinations] = await Promise.all([
++        getHealthRecords(appliedFilters),
++        getVaccinationRecords(appliedFilters),
++      ]);
++      setHealthRecords(health);
++      setVaccinationRecords(vaccinations);
++    } catch (requestError) {
++      setError(
++        getErrorMessage(requestError, "Unable to load animal-care records."),
++      );
++    } finally {
++      setLoading(false);
++    }
++  }, [appliedFilters]);
++
++  useEffect(() => {
++    loadRecords();
++  }, [loadRecords]);
++
++  const summary = useMemo(
++    () => ({
++      animalsTreated: new Set(healthRecords.map((record) => record.animal_id)).size,
++      followUps: healthRecords.filter((record) => record.follow_up_date).length,
++      overdueFollowUps: healthRecords.filter((record) =>
++        isPastDate(record.follow_up_date),
++      ).length,
++      dueVaccinations: vaccinationRecords.filter((record) =>
++        isDueSoon(record.next_due_date),
++      ).length,
++      overdueVaccinations: vaccinationRecords.filter((record) =>
++        isPastDate(record.next_due_date),
++      ).length,
++    }),
++    [healthRecords, vaccinationRecords],
++  );
++
++  const handleFilterChange = (event) => {
++    const { name, value } = event.target;
++    setFilters((current) => ({ ...current, [name]: value }));
++  };
++
++  const applyFilters = (event) => {
++    event.preventDefault();
++    if (
++      filters.start_date &&
++      filters.end_date &&
++      filters.start_date > filters.end_date
++    ) {
++      setError("Start date cannot be later than end date.");
++      return;
++    }
++    setError("");
++    setAppliedFilters({ ...filters });
++  };
++
++  const resetFilters = () => {
++    setFilters(EMPTY_FILTERS);
++    setAppliedFilters(EMPTY_FILTERS);
++  };
++
++  const handleSaved = async (message) => {
++    setModal(null);
++    setSuccess(message);
++    await loadRecords();
++  };
++
++  const handleDelete = async (type, record) => {
++    const isHealth = type === "health";
++    const id = isHealth ? record.health_record_id : record.vaccination_record_id;
++    const description = isHealth
++      ? `health visit dated ${formatDate(record.visit_date)}`
++      : `${record.vaccine_name} vaccination dated ${formatDate(record.vaccination_date)}`;
++
++    if (!window.confirm(`Delete this ${description}? This action cannot be undone.`)) {
++      return;
++    }
++
++    setBusyId(`${type}-${id}`);
++    setError("");
++    setSuccess("");
++    try {
++      if (isHealth) {
++        await deleteHealthRecord(id);
++      } else {
++        await deleteVaccinationRecord(id);
++      }
++      setSuccess(`${isHealth ? "Health" : "Vaccination"} record deleted successfully.`);
++      await loadRecords();
++    } catch (requestError) {
++      setError(getErrorMessage(requestError, "Unable to delete this record."));
++    } finally {
++      setBusyId(null);
++    }
++  };
++
++  const records = activeTab === "health" ? healthRecords : vaccinationRecords;
++  const isHealth = activeTab === "health";
++
++  const actionProps = (record) => ({
++    record,
++    type: activeTab,
++    canManage,
++    canDelete,
++    busy: busyId === `${activeTab}-${isHealth ? record.health_record_id : record.vaccination_record_id}`,
++    onEdit: (selected) => setModal({ type: activeTab, record: selected }),
++    onDelete: (selected) => handleDelete(activeTab, selected),
++  });
++
++  return (
++    <div className="dashboard-layout">
++      <Sidebar
++        open={sidebarOpen}
++        onClose={() => setSidebarOpen(false)}
++        onLogout={logout}
++      />
++      <main className="dashboard-main">
++        <DashboardHeader
++          user={user}
++          onMenuClick={() => setSidebarOpen(true)}
++          title="Health & Vaccination"
++          subtitle="Record clinical care and stay ahead of follow-up dates."
++        />
++
++        <div className="dashboard-content care-content">
++          <section className="care-page-heading">
++            <div>
++              <span className="care-eyebrow">ANIMAL CARE</span>
++              <h1>Health & Vaccination</h1>
++              <p>Maintain treatment histories and vaccination schedules for every animal.</p>
++            </div>
++            <div className="care-heading-actions">
++              <button
++                type="button"
++                className="herd-refresh-button"
++                onClick={loadRecords}
++                disabled={loading}
++              >
++                <FiRefreshCw className={loading ? "refresh-spinning" : ""} />
++                Refresh
++              </button>
++              {canManage && (
++                <button
++                  type="button"
++                  className="herd-add-button"
++                  onClick={() => setModal({ type: activeTab, record: null })}
++                >
++                  <FiPlus />
++                  {isHealth ? "Record Health Visit" : "Record Vaccination"}
++                </button>
++              )}
++            </div>
++          </section>
++
++          {error && (
++            <div className="care-alert error" role="alert">
++              <FiAlertCircle />
++              <span>{error}</span>
++              <button type="button" onClick={() => setError("")} aria-label="Dismiss error">
++                <FiX />
++              </button>
++            </div>
++          )}
++          {success && (
++            <div className="care-alert success" role="status">
++              <FiCheckCircle />
++              <span>{success}</span>
++              <button type="button" onClick={() => setSuccess("")} aria-label="Dismiss message">
++                <FiX />
++              </button>
++            </div>
++          )}
++
++          <section className="care-summary-grid" aria-label="Animal care summary">
++            <article className="care-summary-item">
++              <FiActivity />
++              <div><span>Health visits</span><strong>{healthRecords.length}</strong></div>
++            </article>
++            <article className="care-summary-item">
++              <FiUsers />
++              <div><span>Animals treated</span><strong>{summary.animalsTreated}</strong></div>
++            </article>
++            <article className="care-summary-item">
++              <FiCalendar />
++              <div><span>Follow-ups scheduled</span><strong>{summary.followUps}</strong><small>{summary.overdueFollowUps} overdue</small></div>
++            </article>
++            <article className="care-summary-item">
++              <FiShield />
++              <div><span>Vaccinations</span><strong>{vaccinationRecords.length}</strong><small>{summary.dueVaccinations} due soon · {summary.overdueVaccinations} overdue</small></div>
++            </article>
++          </section>
++
++          <div className="care-tabs" role="tablist" aria-label="Animal care record type">
++            <button
++              type="button"
++              role="tab"
++              aria-selected={isHealth}
++              className={isHealth ? "active" : ""}
++              onClick={() => setActiveTab("health")}
++            >
++              <FiActivity /> Health visits <span>{healthRecords.length}</span>
++            </button>
++            <button
++              type="button"
++              role="tab"
++              aria-selected={!isHealth}
++              className={!isHealth ? "active" : ""}
++              onClick={() => setActiveTab("vaccination")}
++            >
++              <FiShield /> Vaccinations <span>{vaccinationRecords.length}</span>
++            </button>
++          </div>
++
++          <section className="care-panel">
++            <form className="care-filters" onSubmit={applyFilters}>
++              <label>
++                Animal
++                <select name="animal_id" value={filters.animal_id} onChange={handleFilterChange}>
++                  <option value="">All animals</option>
++                  {animals.map((animal) => (
++                    <option key={animal.animal_id} value={animal.animal_id}>
++                      {animal.tag_number}{animal.name ? ` · ${animal.name}` : ""}
++                    </option>
++                  ))}
++                </select>
++              </label>
++              <label>
++                From date
++                <input type="date" name="start_date" value={filters.start_date} onChange={handleFilterChange} max={filters.end_date || undefined} />
++              </label>
++              <label>
++                To date
++                <input type="date" name="end_date" value={filters.end_date} onChange={handleFilterChange} min={filters.start_date || undefined} />
++              </label>
++              {!isHealth && (
++                <label>
++                  Due status
++                  <select name="status" value={filters.status} onChange={handleFilterChange}>
++                    <option value="ALL">All statuses</option>
++                    <option value="UPCOMING">Upcoming</option>
++                    <option value="DUE">Due today</option>
++                    <option value="OVERDUE">Overdue</option>
++                  </select>
++                </label>
++              )}
++              <div className="care-filter-actions">
++                <button type="submit" className="herd-add-button">Apply filters</button>
++                <button type="button" className="herd-refresh-button" onClick={resetFilters}>Clear</button>
++              </div>
++            </form>
++          </section>
++
++          <section className="care-panel care-records-panel">
++            <div className="care-section-heading">
++              <div>
++                <h2>{isHealth ? "Clinical history" : "Vaccination register"}</h2>
++                <p>{records.length} {isHealth ? "health visits" : "vaccinations"} in the selected period.</p>
++              </div>
++            </div>
++
++            {loading ? (
++              <div className="care-empty" role="status"><FiRefreshCw className="refresh-spinning" /><p>Loading animal-care records...</p></div>
++            ) : records.length === 0 ? (
++              <div className="care-empty">
++                {isHealth ? <FiActivity /> : <FiShield />}
++                <h3>No {isHealth ? "health visits" : "vaccinations"} found</h3>
++                <p>Try different filters or record the first entry for this period.</p>
++                {canManage && (
++                  <button type="button" className="herd-add-button" onClick={() => setModal({ type: activeTab, record: null })}>
++                    <FiPlus /> {isHealth ? "Record Health Visit" : "Record Vaccination"}
++                  </button>
++                )}
++              </div>
++            ) : (
++              <>
++                <div className="care-table-wrap">
++                  <table className="care-table">
++                    <thead>
++                      <tr>
++                        <th>{isHealth ? "Visit date" : "Vaccination date"}</th>
++                        <th>Animal</th>
++                        {isHealth ? <><th>Diagnosis / symptoms</th><th>Treatment</th><th>Follow-up</th></> : <><th>Vaccine / batch</th><th>Next due</th></>}
++                        <th>Recorded by</th>
++                        {(canManage || canDelete) && <th>Actions</th>}
++                      </tr>
++                    </thead>
++                    <tbody>
++                      {records.map((record) => {
++                        const id = isHealth ? record.health_record_id : record.vaccination_record_id;
++                        return (
++                          <tr key={id}>
++                            <td>{formatDate(isHealth ? record.visit_date : record.vaccination_date)}</td>
++                            <td><strong>{getRecordAnimalLabel(record)}</strong></td>
++                            {isHealth ? (
++                              <>
++                                <td><strong>{record.diagnosis || "No diagnosis recorded"}</strong><small>{record.symptoms || "No symptoms recorded"}</small></td>
++                                <td>{record.treatment || "—"}</td>
++                                <td><DueBadge date={record.follow_up_date} /><small>{formatDate(record.follow_up_date, "")}</small></td>
++                              </>
++                            ) : (
++                              <>
++                                <td><strong>{record.vaccine_name}</strong><small>{record.batch_number ? `Batch ${record.batch_number}` : "No batch recorded"}</small></td>
++                                <td><DueBadge date={record.next_due_date} emptyLabel="No next dose" /><small>{formatDate(record.next_due_date, "")}</small></td>
++                              </>
++                            )}
++                            <td>{isHealth ? record.attended_by_name || "—" : record.administered_by_name || "—"}</td>
++                            {(canManage || canDelete) && <td><RecordActions {...actionProps(record)} /></td>}
++                          </tr>
++                        );
++                      })}
++                    </tbody>
++                  </table>
++                </div>
++
++                <div className="care-mobile-list">
++                  {records.map((record) => {
++                    const id = isHealth ? record.health_record_id : record.vaccination_record_id;
++                    return (
++                      <article className="care-mobile-card" key={id}>
++                        <div className="care-mobile-heading">
++                          <div><span>{formatDate(isHealth ? record.visit_date : record.vaccination_date)}</span><h3>{getRecordAnimalLabel(record)}</h3></div>
++                          <RecordActions {...actionProps(record)} />
++                        </div>
++                        {isHealth ? (
++                          <dl>
++                            <div><dt>Diagnosis</dt><dd>{record.diagnosis || "Not recorded"}</dd></div>
++                            <div><dt>Symptoms</dt><dd>{record.symptoms || "Not recorded"}</dd></div>
++                            <div><dt>Treatment</dt><dd>{record.treatment || "Not recorded"}</dd></div>
++                            <div><dt>Follow-up</dt><dd><DueBadge date={record.follow_up_date} /> {formatDate(record.follow_up_date, "")}</dd></div>
++                            <div><dt>Recorded by</dt><dd>{record.attended_by_name || "—"}</dd></div>
++                          </dl>
++                        ) : (
++                          <dl>
++                            <div><dt>Vaccine</dt><dd>{record.vaccine_name}</dd></div>
++                            <div><dt>Batch</dt><dd>{record.batch_number || "Not recorded"}</dd></div>
++                            <div><dt>Next due</dt><dd><DueBadge date={record.next_due_date} emptyLabel="No next dose" /> {formatDate(record.next_due_date, "")}</dd></div>
++                            <div><dt>Recorded by</dt><dd>{record.administered_by_name || "—"}</dd></div>
++                          </dl>
++                        )}
++                        {(record.notes) && <p className="care-record-notes">{record.notes}</p>}
++                      </article>
++                    );
++                  })}
++                </div>
++              </>
++            )}
++          </section>
++        </div>
++        <MobileNavigation />
++      </main>
++
++      {modal && (
++        <HealthRecordModal
++          type={modal.type}
++          record={modal.record}
++          animals={animals}
++          onClose={() => setModal(null)}
++          onSaved={handleSaved}
++        />
++      )}
++    </div>
++  );
++}
+diff --git a/client/src/services/animal-care.service.js b/client/src/services/animal-care.service.js
+new file mode 100644
+index 0000000..98a1e96
+--- /dev/null
++++ b/client/src/services/animal-care.service.js
+@@ -0,0 +1,67 @@
++import api from "./api";
++
++const cleanParams = (params) =>
++  Object.fromEntries(
++    Object.entries(params).filter(
++      ([, value]) => value !== "" && value !== null && value !== undefined,
++    ),
++  );
++
++export async function getHealthRecords(params = {}) {
++  const response = await api.get("/health", { params: cleanParams(params) });
++  return response.data.health_records || [];
++}
++
++export async function createHealthRecord(data) {
++  const response = await api.post("/health", data);
++  return response.data.health_record;
++}
++
++export async function updateHealthRecord(id, data) {
++  const response = await api.put(`/health/${id}`, data);
++  return response.data.health_record;
++}
++
++export async function deleteHealthRecord(id) {
++  await api.delete(`/health/${id}`);
++}
++
++export async function getVaccinationRecords(params = {}) {
++  const response = await api.get("/vaccinations", {
++    params: cleanParams(params),
++  });
++  return response.data.vaccination_records || [];
++}
++
++export async function createVaccinationRecord(data) {
++  const response = await api.post("/vaccinations", data);
++  return response.data.vaccination_record;
++}
++
++export async function updateVaccinationRecord(id, data) {
++  const response = await api.put(`/vaccinations/${id}`, data);
++  return response.data.vaccination_record;
++}
++
++export async function deleteVaccinationRecord(id) {
++  await api.delete(`/vaccinations/${id}`);
++}
++
++export async function getGrowthRecords(params = {}) {
++  const response = await api.get("/growth", { params: cleanParams(params) });
++  return response.data.growth_records || [];
++}
++
++export async function createGrowthRecord(data) {
++  const response = await api.post("/growth", data);
++  return response.data.growth_record;
++}
++
++export async function updateGrowthRecord(id, data) {
++  const response = await api.put(`/growth/${id}`, data);
++  return response.data.growth_record;
++}
++
++export async function deleteGrowthRecord(id) {
++  await api.delete(`/growth/${id}`);
++}
+diff --git a/client/src/services/herd.service.js b/client/src/services/herd.service.js
+index c28706f..1310112 100644
+--- a/client/src/services/herd.service.js
++++ b/client/src/services/herd.service.js
+@@ -13,6 +13,12 @@ export const getAnimalById = async (animalId) => {
+   return response.data.animal;
+ };
+ 
++// Fetch the animal profile and every linked operational record.
++export const getAnimalHistory = async (animalId) => {
++  const response = await api.get(`/animals/${animalId}/history`);
++  return response.data;
++};
++
+ // Register a new animal.
+ export const createAnimal = async (animalData) => {
+   const response = await api.post("/animals", animalData);
+diff --git a/client/src/utils/animalCare.js b/client/src/utils/animalCare.js
+new file mode 100644
+index 0000000..40c6d87
+--- /dev/null
++++ b/client/src/utils/animalCare.js
+@@ -0,0 +1,87 @@
++export const CARE_MANAGER_ROLES = [
++  "ADMINISTRATOR",
++  "FARM_OWNER",
++  "FARM_MANAGER",
++  "VET_OFFICER",
++];
++
++export const CARE_DELETE_ROLES = ["ADMINISTRATOR", "FARM_OWNER"];
++
++export function getLocalDate() {
++  const date = new Date();
++  const year = date.getFullYear();
++  const month = String(date.getMonth() + 1).padStart(2, "0");
++  const day = String(date.getDate()).padStart(2, "0");
++  return `${year}-${month}-${day}`;
++}
++
++export function toInputDate(value) {
++  if (!value) return "";
++  return String(value).slice(0, 10);
++}
++
++export function formatDate(value, fallback = "Not recorded") {
++  if (!value) return fallback;
++  const date = new Date(`${String(value).slice(0, 10)}T00:00:00`);
++  if (Number.isNaN(date.getTime())) return fallback;
++
++  return date.toLocaleDateString("en-KE", {
++    day: "numeric",
++    month: "short",
++    year: "numeric",
++  });
++}
++
++export function formatNumber(value, suffix = "") {
++  const formatted = new Intl.NumberFormat("en-KE", {
++    maximumFractionDigits: 2,
++  }).format(Number(value || 0));
++  return `${formatted}${suffix}`;
++}
++
++export function formatMoney(value) {
++  return new Intl.NumberFormat("en-KE", {
++    style: "currency",
++    currency: "KES",
++    maximumFractionDigits: 2,
++  }).format(Number(value || 0));
++}
++
++export function getAnimalLabel(animal) {
++  if (!animal) return "Unknown animal";
++  const tag = animal.tag_number || animal.calf_tag_number;
++  const name = animal.name || animal.animal_name || animal.calf_name;
++  return [tag, name].filter(Boolean).join(" · ") || `Animal #${animal.animal_id}`;
++}
++
++export function getRecordAnimalLabel(record) {
++  return getAnimalLabel({
++    animal_id: record.animal_id,
++    tag_number: record.tag_number,
++    animal_name: record.animal_name,
++  });
++}
++
++export function getErrorMessage(error, fallback) {
++  return error?.response?.data?.message || error?.message || fallback;
++}
++
++export function isPastDate(value) {
++  return Boolean(value && toInputDate(value) < getLocalDate());
++}
++
++export function isDueSoon(value, days = 30) {
++  if (!value) return false;
++  const today = getLocalDate();
++  const limit = new Date(`${today}T00:00:00`);
++  limit.setDate(limit.getDate() + days);
++  const due = toInputDate(value);
++  return due >= today && due <= getLocalDateFromDate(limit);
++}
++
++function getLocalDateFromDate(date) {
++  const year = date.getFullYear();
++  const month = String(date.getMonth() + 1).padStart(2, "0");
++  const day = String(date.getDate()).padStart(2, "0");
++  return `${year}-${month}-${day}`;
++}
+diff --git a/client/src/utils/permissions.js b/client/src/utils/permissions.js
+index ba6dc33..1797ba6 100644
+--- a/client/src/utils/permissions.js
++++ b/client/src/utils/permissions.js
+@@ -12,6 +12,8 @@ export const PERMISSIONS = Object.freeze({
+   VIEW_MILK: "milk:view",
+   VIEW_FEED: "feed:view",
+   VIEW_BREEDING: "breeding:view",
++  VIEW_HEALTH: "health:view",
++  VIEW_GROWTH: "growth:view",
+   VIEW_REPORTS: "reports:view",
+   VIEW_FINANCE: "finance:view",
+   VIEW_SALES: "sales:view",
+@@ -21,6 +23,9 @@ export const PERMISSIONS = Object.freeze({
+   UPDATE_ANIMAL: "animal:update",
+   DELETE_ANIMAL: "animal:delete",
+ 
++  MANAGE_ANIMAL_CARE: "animal-care:manage",
++  DELETE_ANIMAL_CARE: "animal-care:delete",
++
+   MANAGE_USERS: "users:manage",
+   MANAGE_STAFF: "staff:manage",
+ });
+@@ -31,6 +36,8 @@ const STANDARD_VIEW_PERMISSIONS = [
+   PERMISSIONS.VIEW_MILK,
+   PERMISSIONS.VIEW_FEED,
+   PERMISSIONS.VIEW_BREEDING,
++  PERMISSIONS.VIEW_HEALTH,
++  PERMISSIONS.VIEW_GROWTH,
+   PERMISSIONS.VIEW_REPORTS,
+   PERMISSIONS.VIEW_NOTIFICATIONS,
+ ];
+@@ -45,6 +52,8 @@ export const ROLE_PERMISSIONS = Object.freeze({
+     PERMISSIONS.CREATE_ANIMAL,
+     PERMISSIONS.UPDATE_ANIMAL,
+     PERMISSIONS.DELETE_ANIMAL,
++    PERMISSIONS.MANAGE_ANIMAL_CARE,
++    PERMISSIONS.DELETE_ANIMAL_CARE,
+     PERMISSIONS.MANAGE_STAFF,
+   ],
+ 
+@@ -54,11 +63,15 @@ export const ROLE_PERMISSIONS = Object.freeze({
+     PERMISSIONS.VIEW_SALES,
+     PERMISSIONS.CREATE_ANIMAL,
+     PERMISSIONS.UPDATE_ANIMAL,
++    PERMISSIONS.MANAGE_ANIMAL_CARE,
+   ],
+ 
+   [ROLES.FARM_WORKER]: [...STANDARD_VIEW_PERMISSIONS],
+ 
+-  [ROLES.VET_OFFICER]: [...STANDARD_VIEW_PERMISSIONS],
++  [ROLES.VET_OFFICER]: [
++    ...STANDARD_VIEW_PERMISSIONS,
++    PERMISSIONS.MANAGE_ANIMAL_CARE,
++  ],
+ });
+ 
+ export function hasPermission(user, permission) {
+diff --git a/server/src/controllers/animal.controller.js b/server/src/controllers/animal.controller.js
+index ce24d98..e3c8f53 100644
+--- a/server/src/controllers/animal.controller.js
++++ b/server/src/controllers/animal.controller.js
+@@ -97,6 +97,152 @@ export async function getAnimalById(req, res, next) {
+   }
+ }
+ 
++// GET /api/v1/animals/:id/history
++// Return the complete animal record only after confirming farm access.
++export async function getAnimalHistory(req, res, next) {
++  try {
++    const { id } = req.params;
++
++    if (!isValidId(id)) {
++      return res.status(400).json({
++        success: false,
++        message: "Invalid animal ID",
++      });
++    }
++
++    const animalResult = await pool.query(
++      `SELECT
++         a.*,
++         c.calf_id,
++         c.birth_weight_kg,
++         c.weaning_date,
++         c.weaning_weight_kg,
++         c.herd_entry_date,
++         dam.animal_id AS dam_id,
++         dam.tag_number AS dam_tag_number,
++         dam.name AS dam_name,
++         sire.animal_id AS sire_id,
++         sire.tag_number AS sire_tag_number,
++         sire.name AS sire_name
++       FROM animal a
++       LEFT JOIN calf c ON c.animal_id = a.animal_id
++       LEFT JOIN animal dam ON dam.animal_id = c.mother_animal_id
++       LEFT JOIN animal sire ON sire.animal_id = c.father_animal_id
++       WHERE a.animal_id = $1
++         AND ($2 = 'ADMINISTRATOR' OR a.farm_id = $3)`,
++      [id, req.user.role, req.user.farm_id ?? null],
++    );
++
++    if (animalResult.rows.length === 0) {
++      return res.status(404).json({
++        success: false,
++        message: "Animal not found or access denied",
++      });
++    }
++
++    const animal = animalResult.rows[0];
++    const params = [id];
++
++    const [
++      milkResult,
++      feedResult,
++      breedingResult,
++      healthResult,
++      vaccinationResult,
++      growthResult,
++      salesResult,
++      offspringResult,
++    ] = await Promise.all([
++      pool.query(
++        `SELECT mr.*, u.full_name AS recorded_by_name
++         FROM milk_record mr
++         LEFT JOIN "user" u ON u.user_id = mr.recorded_by
++         WHERE mr.animal_id = $1
++         ORDER BY mr.record_date DESC, mr.milk_record_id DESC`,
++        params,
++      ),
++      pool.query(
++        `SELECT fr.*, u.full_name AS recorded_by_name
++         FROM feed_record fr
++         LEFT JOIN "user" u ON u.user_id = fr.recorded_by
++         WHERE fr.animal_id = $1
++         ORDER BY fr.recorded_at DESC, fr.feed_record_id DESC`,
++        params,
++      ),
++      pool.query(
++        `SELECT be.*, u.full_name AS recorded_by_name
++         FROM breeding_event be
++         LEFT JOIN "user" u ON u.user_id = be.recorded_by
++         WHERE be.animal_id = $1
++         ORDER BY be.event_date DESC, be.breeding_event_id DESC`,
++        params,
++      ),
++      pool.query(
++        `SELECT hr.*, u.full_name AS attended_by_name
++         FROM health_record hr
++         LEFT JOIN "user" u ON u.user_id = hr.attended_by
++         WHERE hr.animal_id = $1
++         ORDER BY hr.visit_date DESC, hr.health_record_id DESC`,
++        params,
++      ),
++      pool.query(
++        `SELECT vr.*, u.full_name AS administered_by_name
++         FROM vaccination_record vr
++         LEFT JOIN "user" u ON u.user_id = vr.administered_by
++         WHERE vr.animal_id = $1
++         ORDER BY vr.vaccination_date DESC, vr.vaccination_record_id DESC`,
++        params,
++      ),
++      pool.query(
++        `SELECT *
++         FROM growth_record
++         WHERE animal_id = $1
++         ORDER BY measured_on DESC, growth_record_id DESC`,
++        params,
++      ),
++      pool.query(
++        `SELECT s.*, u.full_name AS recorded_by_name
++         FROM sale s
++         LEFT JOIN "user" u ON u.user_id = s.recorded_by
++         WHERE s.animal_id = $1
++         ORDER BY s.sale_date DESC, s.sale_id DESC`,
++        params,
++      ),
++      pool.query(
++        `SELECT
++           c.*,
++           child.tag_number AS calf_tag_number,
++           child.name AS calf_name,
++           child.breed AS calf_breed,
++           child.sex AS calf_sex
++         FROM calf c
++         LEFT JOIN animal child ON child.animal_id = c.animal_id
++         WHERE (c.mother_animal_id = $1 OR c.father_animal_id = $1)
++           AND c.farm_id = $2
++         ORDER BY c.birth_date DESC, c.calf_id DESC`,
++        [id, animal.farm_id],
++      ),
++    ]);
++
++    return res.status(200).json({
++      success: true,
++      animal,
++      history: {
++        milk: milkResult.rows,
++        feeding: feedResult.rows,
++        breeding: breedingResult.rows,
++        health: healthResult.rows,
++        vaccinations: vaccinationResult.rows,
++        growth: growthResult.rows,
++        sales: salesResult.rows,
++        offspring: offspringResult.rows,
++      },
++    });
++  } catch (error) {
++    next(error);
++  }
++}
++
+ // POST /api/v1/animals
+ export async function createAnimal(req, res, next) {
+   try {
+diff --git a/server/src/routes/animal.routes.js b/server/src/routes/animal.routes.js
+index f58f3ba..df632f1 100644
+--- a/server/src/routes/animal.routes.js
++++ b/server/src/routes/animal.routes.js
+@@ -4,6 +4,7 @@ import express from "express";
+ import {
+   getAnimals,
+   getAnimalById,
++  getAnimalHistory,
+   createAnimal,
+   updateAnimal,
+   deleteAnimal
+@@ -19,6 +20,7 @@ router.use(authenticateToken);
+ 
+ // Viewing animals: all authenticated farm users.
+ router.get("/", getAnimals);
++router.get("/:id/history", getAnimalHistory);
+ router.get("/:id", getAnimalById);
+ 
+ // Registering animals: administrators, owners and managers.
+diff --git a/server/tests/animal-history.test.js b/server/tests/animal-history.test.js
+new file mode 100644
+index 0000000..29a6089
+--- /dev/null
++++ b/server/tests/animal-history.test.js
+@@ -0,0 +1,106 @@
++import assert from "node:assert/strict";
++import test from "node:test";
++import { pool } from "../src/config/db.js";
++import { getAnimalHistory } from "../src/controllers/animal.controller.js";
++
++function createResponse() {
++  return {
++    statusCode: 200,
++    body: null,
++    status(code) {
++      this.statusCode = code;
++      return this;
++    },
++    json(payload) {
++      this.body = payload;
++      return this;
++    },
++  };
++}
++
++function mockQueries(t, implementation) {
++  const originalQuery = pool.query;
++  pool.query = implementation;
++  t.after(() => {
++    pool.query = originalQuery;
++  });
++}
++
++test("animal history rejects an invalid animal ID before querying", async (t) => {
++  let queryCalled = false;
++  mockQueries(t, async () => {
++    queryCalled = true;
++    return { rows: [] };
++  });
++
++  const req = {
++    params: { id: "not-a-number" },
++    user: { role: "FARM_OWNER", farm_id: 7 },
++  };
++  const res = createResponse();
++
++  await getAnimalHistory(req, res, assert.fail);
++
++  assert.equal(res.statusCode, 400);
++  assert.equal(res.body.message, "Invalid animal ID");
++  assert.equal(queryCalled, false);
++});
++
++test("animal history denies access to an animal outside the owner's farm", async (t) => {
++  let capturedParams;
++  mockQueries(t, async (sql, params) => {
++    assert.match(sql, /FROM animal a/);
++    capturedParams = params;
++    return { rows: [] };
++  });
++
++  const req = {
++    params: { id: "12" },
++    user: { role: "FARM_OWNER", farm_id: 7 },
++  };
++  const res = createResponse();
++
++  await getAnimalHistory(req, res, assert.fail);
++
++  assert.equal(res.statusCode, 404);
++  assert.equal(res.body.message, "Animal not found or access denied");
++  assert.deepEqual(capturedParams, ["12", "FARM_OWNER", 7]);
++});
++
++test("animal history returns all linked record groups after access is confirmed", async (t) => {
++  const queries = [];
++  mockQueries(t, async (sql) => {
++    queries.push(sql);
++
++    if (sql.includes("FROM animal a")) {
++      return {
++        rows: [{ animal_id: 12, farm_id: 7, tag_number: "A-012" }],
++      };
++    }
++
++    return { rows: [] };
++  });
++
++  const req = {
++    params: { id: "12" },
++    user: { role: "VET_OFFICER", farm_id: 7 },
++  };
++  const res = createResponse();
++
++  await getAnimalHistory(req, res, assert.fail);
++
++  assert.equal(res.statusCode, 200);
++  assert.equal(res.body.success, true);
++  assert.equal(res.body.animal.tag_number, "A-012");
++  assert.deepEqual(Object.keys(res.body.history), [
++    "milk",
++    "feeding",
++    "breeding",
++    "health",
++    "vaccinations",
++    "growth",
++    "sales",
++    "offspring",
++  ]);
++  assert.equal(queries.length, 9);
++});

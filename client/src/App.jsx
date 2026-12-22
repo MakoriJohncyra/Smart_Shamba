@@ -18,6 +18,8 @@ import OperationsPage from "./pages/OperationsPage";
 import MilkPage from "./pages/MilkPage";
 import FeedPage from "./pages/FeedPage";
 import BreedingPage from "./pages/BreedingPage";
+import HealthPage from "./pages/HealthPage";
+import GrowthPage from "./pages/GrowthPage";
 import CalvesPage from "./pages/CalvesPage";
 import ReportsPage from "./pages/ReportsPage";
 import StaffPage from "./pages/StaffPage";
@@ -123,6 +125,28 @@ export default function App() {
           }
         >
           <Route path="/breeding" element={<BreedingPage />} />
+        </Route>
+
+        {/* Health and Vaccination */}
+        <Route
+          element={
+            <ProtectedRoute
+              requiredPermission={PERMISSIONS.VIEW_HEALTH}
+            />
+          }
+        >
+          <Route path="/health" element={<HealthPage />} />
+        </Route>
+
+        {/* Growth Monitoring */}
+        <Route
+          element={
+            <ProtectedRoute
+              requiredPermission={PERMISSIONS.VIEW_GROWTH}
+            />
+          }
+        >
+          <Route path="/growth" element={<GrowthPage />} />
         </Route>
 
         {/* Reports */}

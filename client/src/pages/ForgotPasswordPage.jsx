@@ -109,7 +109,6 @@ export default function ForgotPasswordPage() {
 
       <footer className="auth-footer">
         <span>Smart Shamba</span>
-        <span>Group 20 · University of Eldoret</span>
       </footer>
     </main>
   );

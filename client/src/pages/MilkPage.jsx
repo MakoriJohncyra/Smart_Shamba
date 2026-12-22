@@ -31,6 +31,7 @@ import {
   getMilkRecords,
   getMilkSummary,
   getMilkAnalytics,
+  getMilkYieldAlerts,
   deleteMilkRecord,
 } from "../services/milk.service";
 
@@ -88,6 +89,8 @@ export default function MilkPage() {
 
   const [summary, setSummary] = useState({});
   const [analytics, setAnalytics] = useState({});
+  const [yieldAlerts, setYieldAlerts] = useState([]);
+  const [yieldRule, setYieldRule] = useState(null);
 
   const [filters, setFilters] = useState(initialFilters);
   const [appliedFilters, setAppliedFilters] = useState(initialFilters);
@@ -119,18 +122,21 @@ export default function MilkPage() {
       setLoading(true);
       setError("");
 
-      const [animalData, recordData, summaryData, analyticsData] =
+      const [animalData, recordData, summaryData, analyticsData, alertData] =
         await Promise.all([
           getAnimals(),
           getMilkRecords(dateFilters),
           getMilkSummary(dateFilters),
           getMilkAnalytics(dateFilters),
+          getMilkYieldAlerts(),
         ]);
 
       setAnimals(animalData);
       setRecords(recordData);
       setSummary(summaryData.summary || {});
       setAnalytics(analyticsData.analytics || {});
+      setYieldAlerts(Array.isArray(alertData.alerts) ? alertData.alerts : []);
+      setYieldRule(alertData.rule || null);
     } catch (err) {
       console.error("Failed to load milk production data:", err);
 
@@ -338,6 +344,65 @@ export default function MilkPage() {
             </article>
           </section>
 
+          <section
+            className={`decision-panel yield-watch-panel ${yieldAlerts.length ? "has-alerts" : "is-clear"}`}
+            aria-labelledby="yield-watch-title"
+          >
+            <div className="decision-panel-heading">
+              <div>
+                <h2 id="yield-watch-title"><FiAlertCircle /> Yield watch</h2>
+                <p>
+                  {yieldRule?.description ||
+                    "Compare recent average daily yield with each animal’s preceding baseline."}
+                </p>
+              </div>
+              <span className={`decision-badge ${yieldAlerts.length ? "overdue" : "active"}`}>
+                {yieldAlerts.length} {yieldAlerts.length === 1 ? "alert" : "alerts"}
+              </span>
+            </div>
+
+            {yieldAlerts.length === 0 ? (
+              <p className="decision-clear-state">
+                <FiDroplet /> No significant drops were found among animals with sufficient recent and baseline records.
+              </p>
+            ) : (
+              <div className="yield-alert-list">
+                {yieldAlerts.map((alert) => (
+                  <article className="yield-alert-item" key={alert.animal_id}>
+                    <div className="yield-animal">
+                      <strong>{alert.animal_name || "Unnamed animal"}</strong>
+                      <small>{alert.tag_number || `Animal ${alert.animal_id}`}</small>
+                    </div>
+                    <div className="yield-metric">
+                      <span>Recent daily average</span>
+                      <strong>{formatLitres(alert.recent_average_litres)} L</strong>
+                    </div>
+                    <div className="yield-metric">
+                      <span>Previous baseline</span>
+                      <strong>{formatLitres(alert.baseline_average_litres)} L</strong>
+                    </div>
+                    <div className="yield-metric drop">
+                      <span>Yield reduction</span>
+                      <strong>−{formatLitres(alert.drop_percent)}%</strong>
+                    </div>
+                    <button
+                      type="button"
+                      className="herd-refresh-button"
+                      onClick={() => {
+                        setAnimalFilter(String(alert.animal_id));
+                        setSessionFilter("ALL");
+                        setSearch("");
+                        document.getElementById("milk-records")?.scrollIntoView({ behavior: "smooth", block: "start" });
+                      }}
+                    >
+                      Show records
+                    </button>
+                  </article>
+                ))}
+              </div>
+            )}
+          </section>
+
           {/* Highest producing animal */}
           {highestProducingAnimal && (
             <section className="milk-highest-card">
@@ -445,7 +510,7 @@ export default function MilkPage() {
           </section>
 
           {/* Records table */}
-          <section className="herd-directory-panel milk-records-panel">
+          <section id="milk-records" className="herd-directory-panel milk-records-panel">
             <div className="herd-directory-header">
               <div>
                 <h3>Milk Production Records</h3>

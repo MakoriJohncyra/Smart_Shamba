@@ -1,5 +1,6 @@
 import { pool } from "../config/db.js";
 import { logAudit } from "../services/audit.service.js";
+import { calculateFeedCostPerLitre } from "../services/decision-support.service.js";
 
 // GET all feed records
 export async function getFeedRecords(req, res, next) {
@@ -757,12 +758,28 @@ export async function getFeedSummary(req, res, next) {
       ORDER BY total_quantity DESC
     `;
 
-    const [overall, quantityByUnit, feedTypes, animals] = await Promise.all([
-      pool.query(overallQuery, values),
-      pool.query(quantityByUnitQuery, values),
-      pool.query(feedTypeQuery, values),
-      pool.query(animalQuery, values),
-    ]);
+    const milkFarmCondition =
+      role !== "ADMINISTRATOR" ? "AND a.farm_id = $3" : "";
+    const milkQuery = `
+      SELECT COALESCE(SUM(m.quantity_litres), 0) AS total_milk_litres
+      FROM milk_record m
+      JOIN animal a ON a.animal_id = m.animal_id
+      WHERE ($1::date IS NULL OR m.record_date >= $1::date)
+        AND ($2::date IS NULL OR m.record_date <= $2::date)
+        ${milkFarmCondition}
+    `;
+
+    const [overall, quantityByUnit, feedTypes, animals, milk] =
+      await Promise.all([
+        pool.query(overallQuery, values),
+        pool.query(quantityByUnitQuery, values),
+        pool.query(feedTypeQuery, values),
+        pool.query(animalQuery, values),
+        pool.query(milkQuery, values),
+      ]);
+
+    const totalMilkLitres = Number(milk.rows[0].total_milk_litres || 0);
+    const totalFeedCost = Number(overall.rows[0].total_cost || 0);
 
     res.status(200).json({
       success: true,
@@ -770,7 +787,14 @@ export async function getFeedSummary(req, res, next) {
         start_date: start_date || null,
         end_date: end_date || null,
       },
-      summary: overall.rows[0],
+      summary: {
+        ...overall.rows[0],
+        total_milk_litres: totalMilkLitres,
+        feed_cost_per_litre: calculateFeedCostPerLitre(
+          totalFeedCost,
+          totalMilkLitres,
+        ),
+      },
       consumption_by_unit: quantityByUnit.rows,
       consumption_by_feed_type: feedTypes.rows,
       consumption_by_animal: animals.rows,

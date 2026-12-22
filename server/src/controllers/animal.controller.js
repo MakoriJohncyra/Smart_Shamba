@@ -97,6 +97,152 @@ export async function getAnimalById(req, res, next) {
   }
 }
 
+// GET /api/v1/animals/:id/history
+// Return the complete animal record only after confirming farm access.
+export async function getAnimalHistory(req, res, next) {
+  try {
+    const { id } = req.params;
+
+    if (!isValidId(id)) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid animal ID",
+      });
+    }
+
+    const animalResult = await pool.query(
+      `SELECT
+         a.*,
+         c.calf_id,
+         c.birth_weight_kg,
+         c.weaning_date,
+         c.weaning_weight_kg,
+         c.herd_entry_date,
+         dam.animal_id AS dam_id,
+         dam.tag_number AS dam_tag_number,
+         dam.name AS dam_name,
+         sire.animal_id AS sire_id,
+         sire.tag_number AS sire_tag_number,
+         sire.name AS sire_name
+       FROM animal a
+       LEFT JOIN calf c ON c.animal_id = a.animal_id
+       LEFT JOIN animal dam ON dam.animal_id = c.mother_animal_id
+       LEFT JOIN animal sire ON sire.animal_id = c.father_animal_id
+       WHERE a.animal_id = $1
+         AND ($2 = 'ADMINISTRATOR' OR a.farm_id = $3)`,
+      [id, req.user.role, req.user.farm_id ?? null],
+    );
+
+    if (animalResult.rows.length === 0) {
+      return res.status(404).json({
+        success: false,
+        message: "Animal not found or access denied",
+      });
+    }
+
+    const animal = animalResult.rows[0];
+    const params = [id];
+
+    const [
+      milkResult,
+      feedResult,
+      breedingResult,
+      healthResult,
+      vaccinationResult,
+      growthResult,
+      salesResult,
+      offspringResult,
+    ] = await Promise.all([
+      pool.query(
+        `SELECT mr.*, u.full_name AS recorded_by_name
+         FROM milk_record mr
+         LEFT JOIN "user" u ON u.user_id = mr.recorded_by
+         WHERE mr.animal_id = $1
+         ORDER BY mr.record_date DESC, mr.milk_record_id DESC`,
+        params,
+      ),
+      pool.query(
+        `SELECT fr.*, u.full_name AS recorded_by_name
+         FROM feed_record fr
+         LEFT JOIN "user" u ON u.user_id = fr.recorded_by
+         WHERE fr.animal_id = $1
+         ORDER BY fr.recorded_at DESC, fr.feed_record_id DESC`,
+        params,
+      ),
+      pool.query(
+        `SELECT be.*, u.full_name AS recorded_by_name
+         FROM breeding_event be
+         LEFT JOIN "user" u ON u.user_id = be.recorded_by
+         WHERE be.animal_id = $1
+         ORDER BY be.event_date DESC, be.breeding_event_id DESC`,
+        params,
+      ),
+      pool.query(
+        `SELECT hr.*, u.full_name AS attended_by_name
+         FROM health_record hr
+         LEFT JOIN "user" u ON u.user_id = hr.attended_by
+         WHERE hr.animal_id = $1
+         ORDER BY hr.visit_date DESC, hr.health_record_id DESC`,
+        params,
+      ),
+      pool.query(
+        `SELECT vr.*, u.full_name AS administered_by_name
+         FROM vaccination_record vr
+         LEFT JOIN "user" u ON u.user_id = vr.administered_by
+         WHERE vr.animal_id = $1
+         ORDER BY vr.vaccination_date DESC, vr.vaccination_record_id DESC`,
+        params,
+      ),
+      pool.query(
+        `SELECT *
+         FROM growth_record
+         WHERE animal_id = $1
+         ORDER BY measured_on DESC, growth_record_id DESC`,
+        params,
+      ),
+      pool.query(
+        `SELECT s.*, u.full_name AS recorded_by_name
+         FROM sale s
+         LEFT JOIN "user" u ON u.user_id = s.recorded_by
+         WHERE s.animal_id = $1
+         ORDER BY s.sale_date DESC, s.sale_id DESC`,
+        params,
+      ),
+      pool.query(
+        `SELECT
+           c.*,
+           child.tag_number AS calf_tag_number,
+           child.name AS calf_name,
+           child.breed AS calf_breed,
+           child.sex AS calf_sex
+         FROM calf c
+         LEFT JOIN animal child ON child.animal_id = c.animal_id
+         WHERE (c.mother_animal_id = $1 OR c.father_animal_id = $1)
+           AND c.farm_id = $2
+         ORDER BY c.birth_date DESC, c.calf_id DESC`,
+        [id, animal.farm_id],
+      ),
+    ]);
+
+    return res.status(200).json({
+      success: true,
+      animal,
+      history: {
+        milk: milkResult.rows,
+        feeding: feedResult.rows,
+        breeding: breedingResult.rows,
+        health: healthResult.rows,
+        vaccinations: vaccinationResult.rows,
+        growth: growthResult.rows,
+        sales: salesResult.rows,
+        offspring: offspringResult.rows,
+      },
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
 // POST /api/v1/animals
 export async function createAnimal(req, res, next) {
   try {

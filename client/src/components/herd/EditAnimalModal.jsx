@@ -1,7 +1,12 @@
 
 import { useEffect, useState } from "react";
 import { FiX, FiAlertCircle, FiSave } from "react-icons/fi";
-import { updateAnimal } from "../../services/herd.service";
+import {
+  deleteAnimalImage,
+  updateAnimal,
+  uploadAnimalImage,
+} from "../../services/herd.service";
+import AnimalPhotoField from "./AnimalPhotoField";
 
 const initialForm = {
   tag_number: "",
@@ -21,6 +26,7 @@ export default function EditAnimalModal({
   const [formData, setFormData] = useState(initialForm);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [photo, setPhoto] = useState({ file: null, remove: false });
 
   useEffect(() => {
     if (animal) {
@@ -35,6 +41,8 @@ export default function EditAnimalModal({
           : "",
         status: animal.status || "ACTIVE",
       });
+      setPhoto({ file: null, remove: false });
+      setError("");
     }
   }, [animal]);
 
@@ -49,6 +57,8 @@ export default function EditAnimalModal({
 
   const handleSubmit = async (event) => {
     event.preventDefault();
+
+    let savedAnimal = null;
 
     try {
       setLoading(true);
@@ -65,13 +75,26 @@ export default function EditAnimalModal({
       };
 
       const response = await updateAnimal(animal.animal_id, payload);
+      savedAnimal = response.animal;
+      onAnimalUpdated(savedAnimal);
 
-      onAnimalUpdated(response.animal);
+      if (photo.file) {
+        const image = await uploadAnimalImage(animal.animal_id, photo.file);
+        savedAnimal = { ...savedAnimal, ...image };
+        onAnimalUpdated(savedAnimal);
+      } else if (photo.remove && animal.image_public_id) {
+        await deleteAnimalImage(animal.animal_id);
+        savedAnimal = { ...savedAnimal, image_url: null, image_public_id: null };
+        onAnimalUpdated(savedAnimal);
+      }
+
       onClose();
     } catch (err) {
       setError(
         err.response?.data?.message ||
-          "Unable to update animal. Please try again."
+          (savedAnimal
+            ? "The animal details were saved, but the photo change failed. Save again to retry the photo change."
+            : "Unable to update animal. Please try again."),
       );
     } finally {
       setLoading(false);
@@ -82,11 +105,14 @@ export default function EditAnimalModal({
     <div className="herd-modal-overlay" onClick={onClose}>
       <div
         className="herd-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="edit-animal-title"
         onClick={(event) => event.stopPropagation()}
       >
         <div className="herd-modal-header">
           <div>
-            <h2>Edit Animal</h2>
+            <h2 id="edit-animal-title">Edit Animal</h2>
             <p>Update the registered livestock information.</p>
           </div>
 
@@ -103,6 +129,13 @@ export default function EditAnimalModal({
 
         <form onSubmit={handleSubmit}>
           <div className="herd-form-grid">
+            <AnimalPhotoField
+              id="edit-animal-photo"
+              currentImageUrl={animal.image_url || ""}
+              disabled={loading}
+              onChange={setPhoto}
+            />
+
             <div className="herd-form-group">
               <label htmlFor="edit-tag-number">Tag Number *</label>
               <input

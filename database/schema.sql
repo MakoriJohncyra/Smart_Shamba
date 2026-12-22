@@ -42,6 +42,8 @@ CREATE TABLE animal (
   sex VARCHAR(10) CHECK (sex IN ('MALE','FEMALE','UNKNOWN')),
   date_of_birth DATE,
   status VARCHAR(30) NOT NULL DEFAULT 'ACTIVE',
+  image_url TEXT,
+  image_public_id TEXT,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   UNIQUE (farm_id, tag_number)
 );

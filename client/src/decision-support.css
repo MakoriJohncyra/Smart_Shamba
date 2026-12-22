@@ -1,0 +1,397 @@
+.decision-panel {
+  margin-bottom: 24px;
+  padding: 22px;
+  background: #ffffff;
+  border: 1px solid #e2e9e4;
+  border-radius: 16px;
+}
+
+.decision-panel-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 18px;
+}
+
+.decision-panel-heading > div {
+  min-width: 0;
+}
+
+.decision-panel-heading h2,
+.decision-panel-heading h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 5px;
+  color: #183f29;
+  font-size: 18px;
+}
+
+.decision-panel-heading p {
+  margin: 0;
+  color: #637168;
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+.decision-panel-heading button {
+  flex: 0 0 auto;
+}
+
+.yield-watch-panel.has-alerts {
+  background: #fffaf1;
+  border-color: #ecd4a5;
+}
+
+.yield-watch-panel.is-clear {
+  background: #f5faf6;
+  border-color: #cfe3d3;
+}
+
+.yield-alert-list {
+  display: grid;
+  gap: 10px;
+}
+
+.yield-alert-item {
+  display: grid;
+  grid-template-columns: minmax(150px, 1.2fr) repeat(3, minmax(100px, 0.8fr)) auto;
+  align-items: center;
+  gap: 16px;
+  padding: 14px 16px;
+  background: #ffffff;
+  border: 1px solid #ecdcbf;
+  border-radius: 12px;
+}
+
+.yield-animal strong,
+.yield-animal small {
+  display: block;
+}
+
+.yield-animal strong {
+  color: #253c2d;
+}
+
+.yield-animal small {
+  margin-top: 3px;
+  color: #6c766f;
+}
+
+.yield-metric span,
+.yield-metric strong {
+  display: block;
+}
+
+.yield-metric span {
+  margin-bottom: 3px;
+  color: #6c766f;
+  font-size: 12px;
+}
+
+.yield-metric strong {
+  color: #293d30;
+  font-size: 15px;
+}
+
+.yield-metric.drop strong {
+  color: #a23b28;
+}
+
+.decision-clear-state,
+.decision-empty-state {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  color: #42634d;
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+.decision-empty-state {
+  justify-content: center;
+  min-height: 90px;
+  text-align: center;
+}
+
+.schedule-grid,
+.growth-target-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+  gap: 14px;
+}
+
+.schedule-card,
+.growth-target-card {
+  min-width: 0;
+  padding: 17px;
+  background: #fbfdfb;
+  border: 1px solid #e1e9e3;
+  border-radius: 13px;
+}
+
+.schedule-card.is-inactive {
+  background: #f7f8f7;
+  opacity: 0.78;
+}
+
+.schedule-card-header,
+.growth-target-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.schedule-card-header > div,
+.growth-target-header > div {
+  min-width: 0;
+}
+
+.schedule-card h3,
+.growth-target-card h3 {
+  margin: 0;
+  overflow-wrap: anywhere;
+  color: #203c2a;
+  font-size: 16px;
+}
+
+.schedule-card-header p,
+.growth-target-header p {
+  margin: 4px 0 0;
+  color: #6b776f;
+  font-size: 13px;
+}
+
+.decision-badge {
+  display: inline-flex;
+  align-items: center;
+  flex: 0 0 auto;
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: #edf1ee;
+  color: #5d6960;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.decision-badge.active,
+.decision-badge.achieved {
+  background: #e2f3e6;
+  color: #17622d;
+}
+
+.decision-badge.in-progress {
+  background: #e8f0f7;
+  color: #315f82;
+}
+
+.decision-badge.overdue {
+  background: #fbe9e5;
+  color: #9c3727;
+}
+
+.schedule-details,
+.growth-target-details {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin: 0;
+}
+
+.schedule-details div,
+.growth-target-details div {
+  min-width: 0;
+}
+
+.schedule-details dt,
+.growth-target-details dt {
+  margin-bottom: 3px;
+  color: #758078;
+  font-size: 12px;
+}
+
+.schedule-details dd,
+.growth-target-details dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+  color: #2c4032;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.schedule-next {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 15px 0 0;
+  padding-top: 13px;
+  border-top: 1px solid #e4eae5;
+  color: #42634d;
+  font-size: 13px;
+}
+
+.schedule-notes,
+.growth-target-notes {
+  margin: 12px 0 0;
+  color: #66736a;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.decision-card-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 7px;
+  margin-top: 14px;
+}
+
+.growth-target-progress {
+  margin: 16px 0;
+}
+
+.growth-target-progress > div:first-child {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 7px;
+  color: #53655a;
+  font-size: 13px;
+}
+
+.growth-target-progress strong {
+  color: #216c38;
+}
+
+.progress-track {
+  height: 9px;
+  overflow: hidden;
+  background: #e6ece7;
+  border-radius: 999px;
+}
+
+.progress-fill {
+  height: 100%;
+  background: #218347;
+  border-radius: inherit;
+  transition: width 180ms ease-out;
+}
+
+.progress-fill.achieved {
+  background: #17622d;
+}
+
+.progress-fill.overdue {
+  background: #b04b38;
+}
+
+.decision-form-hint {
+  margin: 14px 0 0;
+  color: #66736a;
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.decision-checkbox {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  cursor: pointer;
+}
+
+.decision-checkbox input {
+  width: 18px;
+  height: 18px;
+  margin-top: 2px;
+  accent-color: #08752f;
+}
+
+.decision-checkbox span,
+.decision-checkbox strong,
+.decision-checkbox small {
+  display: block;
+}
+
+.decision-checkbox small {
+  margin-top: 3px;
+  color: #6b776f;
+}
+
+.feed-cost-value {
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 1100px) {
+  .yield-alert-item {
+    grid-template-columns: minmax(150px, 1fr) repeat(3, minmax(90px, 0.8fr));
+  }
+
+  .yield-alert-item button {
+    grid-column: 1 / -1;
+    justify-self: start;
+  }
+}
+
+@media (max-width: 760px) {
+  .decision-panel {
+    padding: 17px;
+    border-radius: 13px;
+  }
+
+  .decision-panel-heading {
+    flex-direction: column;
+  }
+
+  .decision-panel-heading button {
+    width: 100%;
+    min-height: 44px;
+    justify-content: center;
+  }
+
+  .yield-alert-item {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 13px;
+  }
+
+  .yield-animal,
+  .yield-alert-item button {
+    grid-column: 1 / -1;
+  }
+
+  .yield-alert-item button {
+    width: 100%;
+    min-height: 44px;
+  }
+
+  .decision-card-actions .care-icon-button {
+    width: 44px;
+    height: 44px;
+  }
+}
+
+@media (max-width: 420px) {
+  .yield-alert-item {
+    grid-template-columns: 1fr;
+  }
+
+  .yield-animal,
+  .yield-alert-item button {
+    grid-column: auto;
+  }
+
+  .schedule-details,
+  .growth-target-details {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .progress-fill {
+    transition: none;
+  }
+}

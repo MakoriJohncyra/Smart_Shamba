@@ -1,6 +1,10 @@
 import { useState } from "react";
 import { FiX, FiPlus, FiAlertCircle } from "react-icons/fi";
-import { createAnimal } from "../../services/herd.service";
+import {
+  createAnimal,
+  uploadAnimalImage,
+} from "../../services/herd.service";
+import AnimalPhotoField from "./AnimalPhotoField";
 
 const initialForm = {
   tag_number: "",
@@ -15,6 +19,8 @@ export default function AddAnimalModal({ onClose, onAnimalAdded }) {
   const [form, setForm] = useState(initialForm);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [photo, setPhoto] = useState({ file: null, remove: false });
+  const [registeredAnimal, setRegisteredAnimal] = useState(null);
 
   const handleChange = (event) => {
     const { name, value } = event.target;
@@ -30,26 +36,40 @@ export default function AddAnimalModal({ onClose, onAnimalAdded }) {
       return;
     }
 
+    let savedAnimal = registeredAnimal;
+
     try {
       setLoading(true);
 
-      const payload = {
-        tag_number: form.tag_number.trim(),
-        name: form.name.trim() || null,
-        species: form.species.trim(),
-        breed: form.breed.trim() || null,
-        sex: form.sex,
-        date_of_birth: form.date_of_birth || null,
-      };
+      if (!savedAnimal) {
+        const payload = {
+          tag_number: form.tag_number.trim(),
+          name: form.name.trim() || null,
+          species: form.species.trim(),
+          breed: form.breed.trim() || null,
+          sex: form.sex,
+          date_of_birth: form.date_of_birth || null,
+        };
 
-      const result = await createAnimal(payload);
+        const result = await createAnimal(payload);
+        savedAnimal = result.animal;
+        setRegisteredAnimal(savedAnimal);
+        onAnimalAdded(savedAnimal);
+      }
 
-      onAnimalAdded(result.animal);
+      if (photo.file) {
+        const image = await uploadAnimalImage(savedAnimal.animal_id, photo.file);
+        savedAnimal = { ...savedAnimal, ...image };
+        onAnimalAdded(savedAnimal);
+      }
+
       onClose();
     } catch (err) {
       setError(
         err.response?.data?.message ||
-          "Unable to register this animal. Please try again."
+          (savedAnimal
+            ? "The animal was registered, but its photo could not be uploaded. Retry the photo upload or cancel and edit the animal later."
+            : "Unable to register this animal. Please try again."),
       );
     } finally {
       setLoading(false);
@@ -84,6 +104,12 @@ export default function AddAnimalModal({ onClose, onAnimalAdded }) {
 
         <form onSubmit={handleSubmit}>
           <div className="herd-form-grid">
+            <AnimalPhotoField
+              id="add-animal-photo"
+              disabled={loading}
+              onChange={setPhoto}
+            />
+
             <div className="herd-form-group">
               <label htmlFor="tag_number">Tag Number *</label>
               <input
@@ -189,7 +215,11 @@ export default function AddAnimalModal({ onClose, onAnimalAdded }) {
               disabled={loading}
             >
               <FiPlus />
-              {loading ? "Registering..." : "Register Animal"}
+              {loading
+                ? "Saving..."
+                : registeredAnimal
+                  ? "Retry Photo Upload"
+                  : "Register Animal"}
             </button>
           </div>
         </form>
