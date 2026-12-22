@@ -1,0 +1,938 @@
+diff --git a/client/src/animal-photos.css b/client/src/animal-photos.css
+new file mode 100644
+index 0000000..82c42c2
+--- /dev/null
++++ b/client/src/animal-photos.css
+@@ -0,0 +1,169 @@
++.animal-photo-field {
++  grid-column: 1 / -1;
++  min-width: 0;
++}
++
++.animal-photo-label {
++  display: block;
++  margin-bottom: 8px;
++  color: #344638;
++  font-size: 12px;
++  font-weight: 700;
++}
++
++.animal-photo-picker {
++  display: flex;
++  align-items: center;
++  gap: 18px;
++  padding: 16px;
++  border: 1px dashed #bdcec0;
++  border-radius: 13px;
++  background: #f8fbf7;
++}
++
++.animal-photo-preview {
++  display: flex;
++  align-items: center;
++  justify-content: center;
++  width: 96px;
++  height: 96px;
++  flex: 0 0 96px;
++  overflow: hidden;
++  border: 1px solid #dfe9df;
++  border-radius: 14px;
++  background: #eaf3e9;
++  color: #6c8b70;
++  font-size: 30px;
++}
++
++.animal-photo-preview img,
++.herd-animal-avatar.has-photo img,
++.animal-details-avatar.has-photo img {
++  width: 100%;
++  height: 100%;
++  object-fit: cover;
++}
++
++.herd-animal-avatar.has-photo,
++.animal-details-avatar.has-photo {
++  overflow: hidden;
++  padding: 0;
++}
++
++.animal-photo-copy {
++  min-width: 0;
++}
++
++.animal-photo-copy > strong,
++.animal-photo-copy > span {
++  display: block;
++  overflow-wrap: anywhere;
++}
++
++.animal-photo-copy > strong {
++  color: #294533;
++  font-size: 13px;
++}
++
++.animal-photo-copy > span {
++  margin-top: 5px;
++  color: #7a897e;
++  font-size: 11px;
++  line-height: 1.5;
++}
++
++.animal-photo-actions {
++  display: flex;
++  flex-wrap: wrap;
++  gap: 9px;
++  margin-top: 12px;
++}
++
++.animal-photo-upload-button,
++.animal-photo-remove-button {
++  display: inline-flex;
++  align-items: center;
++  justify-content: center;
++  gap: 7px;
++  min-height: 40px;
++  padding: 0 12px;
++  border-radius: 8px;
++  font: inherit;
++  font-size: 12px;
++  font-weight: 700;
++  cursor: pointer;
++}
++
++.animal-photo-upload-button {
++  border: 1px solid #cbdbcd;
++  background: #ffffff;
++  color: #216b3b;
++}
++
++.animal-photo-remove-button {
++  border: 1px solid #efd3d3;
++  background: #fff8f8;
++  color: #a33f3f;
++}
++
++.animal-photo-upload-button:hover,
++.animal-photo-remove-button:hover {
++  filter: brightness(0.98);
++}
++
++.animal-photo-upload-button:focus-visible,
++.animal-photo-remove-button:focus-visible {
++  outline: 3px solid rgba(8, 117, 47, 0.2);
++  outline-offset: 2px;
++}
++
++.animal-photo-upload-button:disabled,
++.animal-photo-remove-button:disabled {
++  cursor: not-allowed;
++  opacity: 0.6;
++}
++
++.animal-photo-input {
++  display: none;
++}
++
++.animal-photo-error {
++  display: flex;
++  align-items: center;
++  gap: 7px;
++  margin: 9px 0 0;
++  color: #a43e3e;
++  font-size: 12px;
++}
++
++@media (max-width: 560px) {
++  .animal-photo-picker {
++    align-items: flex-start;
++    gap: 13px;
++    padding: 13px;
++  }
++
++  .animal-photo-preview {
++    width: 76px;
++    height: 76px;
++    flex-basis: 76px;
++  }
++
++  .animal-photo-upload-button,
++  .animal-photo-remove-button {
++    min-height: 44px;
++  }
++}
++
++@media (max-width: 390px) {
++  .animal-photo-picker {
++    flex-direction: column;
++  }
++}
++
++@media (prefers-reduced-motion: reduce) {
++  .animal-photo-upload-button,
++  .animal-photo-remove-button {
++    transition: none;
++  }
++}
+diff --git a/client/src/components/herd/AddAnimalModal.jsx b/client/src/components/herd/AddAnimalModal.jsx
+index 7bd3683..e2855f6 100644
+--- a/client/src/components/herd/AddAnimalModal.jsx
++++ b/client/src/components/herd/AddAnimalModal.jsx
+@@ -1,6 +1,10 @@
+ import { useState } from "react";
+ import { FiX, FiPlus, FiAlertCircle } from "react-icons/fi";
+-import { createAnimal } from "../../services/herd.service";
++import {
++  createAnimal,
++  uploadAnimalImage,
++} from "../../services/herd.service";
++import AnimalPhotoField from "./AnimalPhotoField";
+ 
+ const initialForm = {
+   tag_number: "",
+@@ -15,6 +19,8 @@ export default function AddAnimalModal({ onClose, onAnimalAdded }) {
+   const [form, setForm] = useState(initialForm);
+   const [loading, setLoading] = useState(false);
+   const [error, setError] = useState("");
++  const [photo, setPhoto] = useState({ file: null, remove: false });
++  const [registeredAnimal, setRegisteredAnimal] = useState(null);
+ 
+   const handleChange = (event) => {
+     const { name, value } = event.target;
+@@ -30,26 +36,40 @@ export default function AddAnimalModal({ onClose, onAnimalAdded }) {
+       return;
+     }
+ 
++    let savedAnimal = registeredAnimal;
++
+     try {
+       setLoading(true);
+ 
+-      const payload = {
+-        tag_number: form.tag_number.trim(),
+-        name: form.name.trim() || null,
+-        species: form.species.trim(),
+-        breed: form.breed.trim() || null,
+-        sex: form.sex,
+-        date_of_birth: form.date_of_birth || null,
+-      };
+-
+-      const result = await createAnimal(payload);
++      if (!savedAnimal) {
++        const payload = {
++          tag_number: form.tag_number.trim(),
++          name: form.name.trim() || null,
++          species: form.species.trim(),
++          breed: form.breed.trim() || null,
++          sex: form.sex,
++          date_of_birth: form.date_of_birth || null,
++        };
++
++        const result = await createAnimal(payload);
++        savedAnimal = result.animal;
++        setRegisteredAnimal(savedAnimal);
++        onAnimalAdded(savedAnimal);
++      }
++
++      if (photo.file) {
++        const image = await uploadAnimalImage(savedAnimal.animal_id, photo.file);
++        savedAnimal = { ...savedAnimal, ...image };
++        onAnimalAdded(savedAnimal);
++      }
+ 
+-      onAnimalAdded(result.animal);
+       onClose();
+     } catch (err) {
+       setError(
+         err.response?.data?.message ||
+-          "Unable to register this animal. Please try again."
++          (savedAnimal
++            ? "The animal was registered, but its photo could not be uploaded. Retry the photo upload or cancel and edit the animal later."
++            : "Unable to register this animal. Please try again."),
+       );
+     } finally {
+       setLoading(false);
+@@ -84,6 +104,12 @@ export default function AddAnimalModal({ onClose, onAnimalAdded }) {
+ 
+         <form onSubmit={handleSubmit}>
+           <div className="herd-form-grid">
++            <AnimalPhotoField
++              id="add-animal-photo"
++              disabled={loading}
++              onChange={setPhoto}
++            />
++
+             <div className="herd-form-group">
+               <label htmlFor="tag_number">Tag Number *</label>
+               <input
+@@ -189,7 +215,11 @@ export default function AddAnimalModal({ onClose, onAnimalAdded }) {
+               disabled={loading}
+             >
+               <FiPlus />
+-              {loading ? "Registering..." : "Register Animal"}
++              {loading
++                ? "Saving..."
++                : registeredAnimal
++                  ? "Retry Photo Upload"
++                  : "Register Animal"}
+             </button>
+           </div>
+         </form>
+diff --git a/client/src/components/herd/AnimalDetailsModal.jsx b/client/src/components/herd/AnimalDetailsModal.jsx
+index 93aa1a0..fd88d29 100644
+--- a/client/src/components/herd/AnimalDetailsModal.jsx
++++ b/client/src/components/herd/AnimalDetailsModal.jsx
+@@ -157,7 +157,16 @@ export default function AnimalDetailsModal({ animalId, onClose }) {
+         ) : animal ? (
+           <>
+             <div className="animal-details-profile">
+-              <div className="animal-details-avatar">{(animal.name || animal.tag_number || "A").charAt(0).toUpperCase()}</div>
++              <div className={`animal-details-avatar ${animal.image_url ? "has-photo" : ""}`}>
++                {animal.image_url ? (
++                  <img
++                    src={animal.image_url}
++                    alt={`${animal.name || animal.tag_number || "Animal"} profile`}
++                  />
++                ) : (
++                  (animal.name || animal.tag_number || "A").charAt(0).toUpperCase()
++                )}
++              </div>
+               <div>
+                 <h3>{animal.name || "Unnamed Animal"}</h3>
+                 <p>Tag: {animal.tag_number} · {totalRecords} linked records</p>
+diff --git a/client/src/components/herd/AnimalPhotoField.jsx b/client/src/components/herd/AnimalPhotoField.jsx
+new file mode 100644
+index 0000000..efb5c51
+--- /dev/null
++++ b/client/src/components/herd/AnimalPhotoField.jsx
+@@ -0,0 +1,144 @@
++import { useEffect, useRef, useState } from "react";
++import { FiAlertCircle, FiImage, FiTrash2, FiUpload } from "react-icons/fi";
++
++const MAX_FILE_SIZE = 5 * 1024 * 1024;
++const ALLOWED_TYPES = ["image/jpeg", "image/png", "image/webp"];
++
++export default function AnimalPhotoField({
++  id,
++  currentImageUrl = "",
++  disabled = false,
++  onChange,
++}) {
++  const inputRef = useRef(null);
++  const [previewUrl, setPreviewUrl] = useState(currentImageUrl || "");
++  const [selectedFile, setSelectedFile] = useState(null);
++  const [removed, setRemoved] = useState(false);
++  const [error, setError] = useState("");
++
++  useEffect(() => {
++    setPreviewUrl(currentImageUrl || "");
++    setSelectedFile(null);
++    setRemoved(false);
++    setError("");
++  }, [currentImageUrl]);
++
++  useEffect(
++    () => () => {
++      if (previewUrl.startsWith("blob:")) URL.revokeObjectURL(previewUrl);
++    },
++    [previewUrl],
++  );
++
++  const handleFile = (event) => {
++    const file = event.target.files?.[0];
++    if (!file) return;
++
++    setError("");
++    if (!ALLOWED_TYPES.includes(file.type)) {
++      setError("Choose a JPEG, PNG or WebP image.");
++      event.target.value = "";
++      return;
++    }
++    if (file.size > MAX_FILE_SIZE) {
++      setError("The photo must be 5 MB or smaller.");
++      event.target.value = "";
++      return;
++    }
++
++    setSelectedFile(file);
++    setPreviewUrl(URL.createObjectURL(file));
++    setRemoved(false);
++    onChange({ file, remove: false });
++  };
++
++  const handleRemove = () => {
++    setSelectedFile(null);
++    setPreviewUrl("");
++    setRemoved(true);
++    setError("");
++    if (inputRef.current) inputRef.current.value = "";
++    onChange({ file: null, remove: true });
++  };
++
++  const handleRestore = () => {
++    setSelectedFile(null);
++    setPreviewUrl(currentImageUrl || "");
++    setRemoved(false);
++    setError("");
++    onChange({ file: null, remove: false });
++  };
++
++  return (
++    <div className="animal-photo-field">
++      <span className="animal-photo-label">Animal photo</span>
++      <div className="animal-photo-picker">
++        <div className="animal-photo-preview">
++          {previewUrl ? (
++            <img src={previewUrl} alt="Selected animal preview" />
++          ) : (
++            <FiImage aria-hidden="true" />
++          )}
++        </div>
++        <div className="animal-photo-copy">
++          <strong>
++            {selectedFile
++              ? selectedFile.name
++              : removed
++                ? "Photo will be removed when you save."
++                : currentImageUrl
++                  ? "Current animal photo"
++                  : "Add a clear animal photo"}
++          </strong>
++          <span>JPEG, PNG or WebP. Maximum size: 5 MB.</span>
++          <div className="animal-photo-actions">
++            <button
++              type="button"
++              className="animal-photo-upload-button"
++              onClick={() => inputRef.current?.click()}
++              disabled={disabled}
++            >
++              <FiUpload /> {previewUrl ? "Change photo" : "Choose photo"}
++            </button>
++            {previewUrl && (
++              <button
++                type="button"
++                className="animal-photo-remove-button"
++                onClick={handleRemove}
++                disabled={disabled}
++              >
++                <FiTrash2 /> Remove
++              </button>
++            )}
++            {removed && currentImageUrl && (
++              <button
++                type="button"
++                className="animal-photo-upload-button"
++                onClick={handleRestore}
++                disabled={disabled}
++              >
++                Keep existing photo
++              </button>
++            )}
++          </div>
++        </div>
++      </div>
++      <input
++        ref={inputRef}
++        id={id}
++        className="animal-photo-input"
++        type="file"
++        accept="image/jpeg,image/png,image/webp"
++        onChange={handleFile}
++        disabled={disabled}
++        tabIndex={-1}
++        aria-hidden="true"
++      />
++      {error && (
++        <p className="animal-photo-error" role="alert">
++          <FiAlertCircle /> {error}
++        </p>
++      )}
++    </div>
++  );
++}
+diff --git a/client/src/components/herd/EditAnimalModal.jsx b/client/src/components/herd/EditAnimalModal.jsx
+index 112bcae..149d4b0 100644
+--- a/client/src/components/herd/EditAnimalModal.jsx
++++ b/client/src/components/herd/EditAnimalModal.jsx
+@@ -1,7 +1,12 @@
+ 
+ import { useEffect, useState } from "react";
+ import { FiX, FiAlertCircle, FiSave } from "react-icons/fi";
+-import { updateAnimal } from "../../services/herd.service";
++import {
++  deleteAnimalImage,
++  updateAnimal,
++  uploadAnimalImage,
++} from "../../services/herd.service";
++import AnimalPhotoField from "./AnimalPhotoField";
+ 
+ const initialForm = {
+   tag_number: "",
+@@ -21,6 +26,7 @@ export default function EditAnimalModal({
+   const [formData, setFormData] = useState(initialForm);
+   const [loading, setLoading] = useState(false);
+   const [error, setError] = useState("");
++  const [photo, setPhoto] = useState({ file: null, remove: false });
+ 
+   useEffect(() => {
+     if (animal) {
+@@ -35,6 +41,8 @@ export default function EditAnimalModal({
+           : "",
+         status: animal.status || "ACTIVE",
+       });
++      setPhoto({ file: null, remove: false });
++      setError("");
+     }
+   }, [animal]);
+ 
+@@ -50,6 +58,8 @@ export default function EditAnimalModal({
+   const handleSubmit = async (event) => {
+     event.preventDefault();
+ 
++    let savedAnimal = null;
++
+     try {
+       setLoading(true);
+       setError("");
+@@ -65,13 +75,26 @@ export default function EditAnimalModal({
+       };
+ 
+       const response = await updateAnimal(animal.animal_id, payload);
++      savedAnimal = response.animal;
++      onAnimalUpdated(savedAnimal);
++
++      if (photo.file) {
++        const image = await uploadAnimalImage(animal.animal_id, photo.file);
++        savedAnimal = { ...savedAnimal, ...image };
++        onAnimalUpdated(savedAnimal);
++      } else if (photo.remove && animal.image_public_id) {
++        await deleteAnimalImage(animal.animal_id);
++        savedAnimal = { ...savedAnimal, image_url: null, image_public_id: null };
++        onAnimalUpdated(savedAnimal);
++      }
+ 
+-      onAnimalUpdated(response.animal);
+       onClose();
+     } catch (err) {
+       setError(
+         err.response?.data?.message ||
+-          "Unable to update animal. Please try again."
++          (savedAnimal
++            ? "The animal details were saved, but the photo change failed. Save again to retry the photo change."
++            : "Unable to update animal. Please try again."),
+       );
+     } finally {
+       setLoading(false);
+@@ -82,11 +105,14 @@ export default function EditAnimalModal({
+     <div className="herd-modal-overlay" onClick={onClose}>
+       <div
+         className="herd-modal"
++        role="dialog"
++        aria-modal="true"
++        aria-labelledby="edit-animal-title"
+         onClick={(event) => event.stopPropagation()}
+       >
+         <div className="herd-modal-header">
+           <div>
+-            <h2>Edit Animal</h2>
++            <h2 id="edit-animal-title">Edit Animal</h2>
+             <p>Update the registered livestock information.</p>
+           </div>
+ 
+@@ -103,6 +129,13 @@ export default function EditAnimalModal({
+ 
+         <form onSubmit={handleSubmit}>
+           <div className="herd-form-grid">
++            <AnimalPhotoField
++              id="edit-animal-photo"
++              currentImageUrl={animal.image_url || ""}
++              disabled={loading}
++              onChange={setPhoto}
++            />
++
+             <div className="herd-form-group">
+               <label htmlFor="edit-tag-number">Tag Number *</label>
+               <input
+diff --git a/client/src/main.jsx b/client/src/main.jsx
+index aca8bc8..717b8d7 100644
+--- a/client/src/main.jsx
++++ b/client/src/main.jsx
+@@ -6,6 +6,7 @@ import { AuthProvider } from "./context/AuthContext.jsx";
+ import "./styles.css";
+ import "./animal-care.css";
+ import "./decision-support.css";
++import "./animal-photos.css";
+ 
+ createRoot(document.getElementById("root")).render(
+   <React.StrictMode>
+diff --git a/client/src/pages/HerdPage.jsx b/client/src/pages/HerdPage.jsx
+index cd18576..ac00a46 100644
+--- a/client/src/pages/HerdPage.jsx
++++ b/client/src/pages/HerdPage.jsx
+@@ -74,7 +74,13 @@ const canEditAnimals = hasPermission(
+   };
+ 
+   const handleAnimalAdded = (newAnimal) => {
+-    setAnimals((previous) => [newAnimal, ...previous]);
++    setAnimals((previous) =>
++      previous.some((animal) => animal.animal_id === newAnimal.animal_id)
++        ? previous.map((animal) =>
++            animal.animal_id === newAnimal.animal_id ? newAnimal : animal,
++          )
++        : [newAnimal, ...previous],
++    );
+   };
+ 
+   const handleAnimalUpdated = (updatedAnimal) => {
+@@ -85,8 +91,6 @@ const canEditAnimals = hasPermission(
+           : animal
+       )
+     );
+-
+-    setSelectedAnimalToEdit(null);
+   };
+ 
+   const speciesOptions = useMemo(
+@@ -311,10 +315,14 @@ const canEditAnimals = hasPermission(
+                       <tr key={animal.animal_id}>
+                         <td>
+                           <div className="herd-animal-name">
+-                            <div className="herd-animal-avatar">
+-                              {(animal.name || animal.tag_number || "A")
+-                                .charAt(0)
+-                                .toUpperCase()}
++                            <div className={`herd-animal-avatar ${animal.image_url ? "has-photo" : ""}`}>
++                              {animal.image_url ? (
++                                <img src={animal.image_url} alt="" loading="lazy" />
++                              ) : (
++                                (animal.name || animal.tag_number || "A")
++                                  .charAt(0)
++                                  .toUpperCase()
++                              )}
+                             </div>
+                             <strong>{animal.name || "Unnamed Animal"}</strong>
+                           </div>
+diff --git a/client/src/services/herd.service.js b/client/src/services/herd.service.js
+index 1310112..0de0684 100644
+--- a/client/src/services/herd.service.js
++++ b/client/src/services/herd.service.js
+@@ -30,3 +30,23 @@ export const updateAnimal = async (animalId, animalData) => {
+   const response = await api.put(`/animals/${animalId}`, animalData);
+   return response.data;
+ };
++
++// Upload or replace an animal photo through the authenticated backend.
++export const uploadAnimalImage = async (animalId, file) => {
++  const formData = new FormData();
++  formData.append("image", file);
++
++  const response = await api.post(`/animal-images/${animalId}/image`, formData, {
++    headers: { "Content-Type": "multipart/form-data" },
++    timeout: 60000,
++  });
++  return {
++    ...response.data.data,
++    animal_id: Number(animalId),
++  };
++};
++
++export const deleteAnimalImage = async (animalId) => {
++  const response = await api.delete(`/animal-images/${animalId}/image`);
++  return response.data;
++};
+diff --git a/database/animal_images.sql b/database/animal_images.sql
+new file mode 100644
+index 0000000..766b575
+--- /dev/null
++++ b/database/animal_images.sql
+@@ -0,0 +1,6 @@
++-- Cloudinary-backed animal profile photos.
++-- Safe to run on an existing Smart Shamba database.
++
++ALTER TABLE animal
++  ADD COLUMN IF NOT EXISTS image_url TEXT,
++  ADD COLUMN IF NOT EXISTS image_public_id TEXT;
+diff --git a/database/schema.sql b/database/schema.sql
+index d29b963..1dcfdf9 100644
+--- a/database/schema.sql
++++ b/database/schema.sql
+@@ -42,6 +42,8 @@ CREATE TABLE animal (
+   sex VARCHAR(10) CHECK (sex IN ('MALE','FEMALE','UNKNOWN')),
+   date_of_birth DATE,
+   status VARCHAR(30) NOT NULL DEFAULT 'ACTIVE',
++  image_url TEXT,
++  image_public_id TEXT,
+   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+   UNIQUE (farm_id, tag_number)
+ );
+diff --git a/server/src/controllers/animal-image.controller.js b/server/src/controllers/animal-image.controller.js
+index 9fe47a9..f3057e1 100644
+--- a/server/src/controllers/animal-image.controller.js
++++ b/server/src/controllers/animal-image.controller.js
+@@ -118,6 +118,13 @@ export const uploadAnimalImageController = async (req, res, next) => {
+       }
+     }
+ 
++    if (error.statusCode) {
++      return res.status(error.statusCode).json({
++        success: false,
++        message: error.message,
++      });
++    }
++
+     next(error);
+   }
+ };
+@@ -201,6 +208,13 @@ export const deleteAnimalImageController = async (req, res, next) => {
+       message: "Animal image deleted successfully.",
+     });
+   } catch (error) {
++    if (error.statusCode) {
++      return res.status(error.statusCode).json({
++        success: false,
++        message: error.message,
++      });
++    }
++
+     next(error);
+   }
+ };
+diff --git a/server/src/middleware/upload.middleware.js b/server/src/middleware/upload.middleware.js
+index d98486a..870d3de 100644
+--- a/server/src/middleware/upload.middleware.js
++++ b/server/src/middleware/upload.middleware.js
+@@ -27,4 +27,17 @@ const upload = multer({
+   },
+ });
+ 
+-export const uploadAnimalImage = upload.single("image");
+\ No newline at end of file
++export const uploadAnimalImage = upload.single("image");
++
++export const handleAnimalImageUpload = (req, res, next) => {
++  uploadAnimalImage(req, res, (error) => {
++    if (!error) return next();
++
++    const message =
++      error.code === "LIMIT_FILE_SIZE"
++        ? "The animal photo must be 5 MB or smaller."
++        : error.message || "Unable to read the uploaded animal photo.";
++
++    return res.status(400).json({ success: false, message });
++  });
++};
+\ No newline at end of file
+diff --git a/server/src/routes/animal-image.routes.js b/server/src/routes/animal-image.routes.js
+index 54b9408..21c7e6a 100644
+--- a/server/src/routes/animal-image.routes.js
++++ b/server/src/routes/animal-image.routes.js
+@@ -7,7 +7,7 @@ import {
+ 
+ import { authenticateToken } from "../middleware/auth.middleware.js";
+ import { allowRoles } from "../middleware/role.middleware.js";
+-import { uploadAnimalImage } from "../middleware/upload.middleware.js";
++import { handleAnimalImageUpload } from "../middleware/upload.middleware.js";
+ 
+ const router = express.Router();
+ 
+@@ -18,7 +18,7 @@ router.use(authenticateToken);
+ router.post(
+   "/:id/image",
+   allowRoles("ADMINISTRATOR", "FARM_OWNER", "FARM_MANAGER"),
+-  uploadAnimalImage,
++  handleAnimalImageUpload,
+   uploadAnimalImageController
+ );
+ 
+diff --git a/server/src/services/cloudinary.service.js b/server/src/services/cloudinary.service.js
+index 918d190..4410561 100644
+--- a/server/src/services/cloudinary.service.js
++++ b/server/src/services/cloudinary.service.js
+@@ -1,9 +1,27 @@
+ import cloudinary from "../config/cloudinary.config.js";
+ 
++export const isCloudinaryConfigured = () =>
++  Boolean(
++    process.env.CLOUDINARY_CLOUD_NAME &&
++      process.env.CLOUDINARY_API_KEY &&
++      process.env.CLOUDINARY_API_SECRET,
++  );
++
++const assertCloudinaryConfigured = () => {
++  if (isCloudinaryConfigured()) return;
++
++  const error = new Error(
++    "Animal photo uploads are not configured. Set the Cloudinary environment variables on the backend.",
++  );
++  error.statusCode = 503;
++  throw error;
++};
++
+ export const uploadImage = async (
+   file,
+   folder = "smart-shamba/animals"
+ ) => {
++  assertCloudinaryConfigured();
+   if (!file || !file.buffer) {
+     throw new Error("A valid image file is required.");
+   }
+@@ -30,6 +48,7 @@ export const uploadImage = async (
+ 
+ export const deleteImage = async (publicId) => {
+   if (!publicId) return null;
++  assertCloudinaryConfigured();
+ 
+   return cloudinary.uploader.destroy(publicId, {
+     resource_type: "image",
+diff --git a/server/tests/animal-image.test.js b/server/tests/animal-image.test.js
+new file mode 100644
+index 0000000..387d3c8
+--- /dev/null
++++ b/server/tests/animal-image.test.js
+@@ -0,0 +1,147 @@
++import assert from "node:assert/strict";
++import { mock, test } from "node:test";
++
++import { pool } from "../src/config/db.js";
++import cloudinary from "../src/config/cloudinary.config.js";
++import { uploadAnimalImageController } from "../src/controllers/animal-image.controller.js";
++
++const ENV_KEYS = [
++  "CLOUDINARY_CLOUD_NAME",
++  "CLOUDINARY_API_KEY",
++  "CLOUDINARY_API_SECRET",
++];
++
++function setCloudinaryCredentials() {
++  process.env.CLOUDINARY_CLOUD_NAME = "test-cloud";
++  process.env.CLOUDINARY_API_KEY = "test-key";
++  process.env.CLOUDINARY_API_SECRET = "test-secret";
++}
++
++function clearCloudinaryCredentials() {
++  ENV_KEYS.forEach((key) => delete process.env[key]);
++}
++
++function createResponse() {
++  return {
++    statusCode: 200,
++    body: null,
++    status(code) {
++      this.statusCode = code;
++      return this;
++    },
++    json(payload) {
++      this.body = payload;
++      return this;
++    },
++  };
++}
++
++function createRequest() {
++  return {
++    params: { id: "13" },
++    user: { user_id: 5, role: "FARM_OWNER", farm_id: 7 },
++    file: {
++      buffer: Buffer.from("test-image"),
++      mimetype: "image/jpeg",
++    },
++    ip: "127.0.0.1",
++  };
++}
++
++test("animal image upload reports missing Cloudinary configuration", async (t) => {
++  clearCloudinaryCredentials();
++  t.after(() => mock.restoreAll());
++
++  mock.method(pool, "query", async () => ({
++    rows: [{ animal_id: 13, farm_id: 7, image_public_id: null }],
++  }));
++  const upload = mock.method(cloudinary.uploader, "upload");
++  const req = createRequest();
++  const res = createResponse();
++
++  await uploadAnimalImageController(req, res, (error) => {
++    throw error;
++  });
++
++  assert.equal(res.statusCode, 503);
++  assert.equal(res.body.success, false);
++  assert.match(res.body.message, /not configured/);
++  assert.equal(upload.mock.callCount(), 0);
++});
++
++test("animal image upload denies animals outside the user's farm before uploading", async (t) => {
++  setCloudinaryCredentials();
++  t.after(() => mock.restoreAll());
++
++  const queries = [];
++  mock.method(pool, "query", async (query, values) => {
++    queries.push({ query, values });
++    return { rows: [] };
++  });
++  const upload = mock.method(cloudinary.uploader, "upload");
++  const req = createRequest();
++  const res = createResponse();
++
++  await uploadAnimalImageController(req, res, (error) => {
++    throw error;
++  });
++
++  assert.equal(res.statusCode, 404);
++  assert.equal(queries.length, 1);
++  assert.match(queries[0].query, /AND farm_id = \$2/);
++  assert.deepEqual(queries[0].values, ["13", 7]);
++  assert.equal(upload.mock.callCount(), 0);
++});
++
++test("animal image upload saves Cloudinary data and removes the previous image", async (t) => {
++  setCloudinaryCredentials();
++  t.after(() => mock.restoreAll());
++
++  const queries = [];
++  mock.method(pool, "query", async (query, values) => {
++    queries.push({ query, values });
++    if (query.includes("SELECT animal_id")) {
++      return {
++        rows: [
++          {
++            animal_id: 13,
++            farm_id: 7,
++            image_public_id: "smart-shamba/animals/old-photo",
++          },
++        ],
++      };
++    }
++    return { rows: [] };
++  });
++
++  mock.method(cloudinary.uploader, "upload", async () => ({
++    secure_url: "https://res.cloudinary.com/test/image/upload/new-photo.jpg",
++    public_id: "smart-shamba/animals/new-photo",
++  }));
++  const destroy = mock.method(cloudinary.uploader, "destroy", async () => ({
++    result: "ok",
++  }));
++
++  const req = createRequest();
++  const res = createResponse();
++  await uploadAnimalImageController(req, res, (error) => {
++    throw error;
++  });
++
++  assert.equal(res.statusCode, 200);
++  assert.equal(res.body.success, true);
++  assert.equal(
++    res.body.data.image_url,
++    "https://res.cloudinary.com/test/image/upload/new-photo.jpg",
++  );
++  assert.equal(res.body.data.image_public_id, "smart-shamba/animals/new-photo");
++  assert.equal(destroy.mock.callCount(), 1);
++  assert.equal(
++    destroy.mock.calls[0].arguments[0],
++    "smart-shamba/animals/old-photo",
++  );
++  assert.equal(queries.length, 3);
++  assert.match(queries[1].query, /SET image_url = \$1/);
++  assert.match(queries[2].query, /INSERT INTO audit_log/);
++  assert.ok(queries[2].values.includes("ANIMAL_IMAGE_UPLOADED"));
++});
