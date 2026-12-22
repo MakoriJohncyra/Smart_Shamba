@@ -58,8 +58,7 @@ export async function getHealthRecords(req, res, next) {
         hr.diagnosis,
         hr.treatment,
         hr.follow_up_date,
-        hr.notes,
-        hr.created_at
+        hr.notes
        FROM health_record hr
        JOIN animal a ON hr.animal_id = a.animal_id
        LEFT JOIN "user" u ON hr.attended_by = u.user_id

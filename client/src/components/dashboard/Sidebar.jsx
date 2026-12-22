@@ -6,6 +6,8 @@ import {
   FiDroplet,
   FiPackage,
   FiHeart,
+  FiShield,
+  FiTrendingUp,
   FiDollarSign,
   FiShoppingBag,
   FiUserCheck,
@@ -30,6 +32,18 @@ const navigation = [
     { name: "Milk Production", path: "/milk", icon: FiDroplet },
     { name: "Feeding Management", path: "/feed", icon: FiPackage },
     { name: "Breeding Management", path: "/breeding", icon: FiHeart },
+    {
+      name: "Health & Vaccination",
+      path: "/health",
+      icon: FiShield,
+      permission: PERMISSIONS.VIEW_HEALTH,
+    },
+    {
+      name: "Growth Monitoring",
+      path: "/growth",
+      icon: FiTrendingUp,
+      permission: PERMISSIONS.VIEW_GROWTH,
+    },
   ],
 },
   {
@@ -157,7 +171,7 @@ export default function Sidebar({ open, onClose, onLogout }) {
           </button>
         </div>
 
-        <div className="sidebar-version">Smart Shamba · Group 20</div>
+        <div className="sidebar-version">Smart Shamba</div>
       </aside>
     </>
   );

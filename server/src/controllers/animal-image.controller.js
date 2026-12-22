@@ -118,6 +118,13 @@ export const uploadAnimalImageController = async (req, res, next) => {
       }
     }
 
+    if (error.statusCode) {
+      return res.status(error.statusCode).json({
+        success: false,
+        message: error.message,
+      });
+    }
+
     next(error);
   }
 };
@@ -201,6 +208,13 @@ export const deleteAnimalImageController = async (req, res, next) => {
       message: "Animal image deleted successfully.",
     });
   } catch (error) {
+    if (error.statusCode) {
+      return res.status(error.statusCode).json({
+        success: false,
+        message: error.message,
+      });
+    }
+
     next(error);
   }
 };

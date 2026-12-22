@@ -12,6 +12,8 @@ export const PERMISSIONS = Object.freeze({
   VIEW_MILK: "milk:view",
   VIEW_FEED: "feed:view",
   VIEW_BREEDING: "breeding:view",
+  VIEW_HEALTH: "health:view",
+  VIEW_GROWTH: "growth:view",
   VIEW_REPORTS: "reports:view",
   VIEW_FINANCE: "finance:view",
   VIEW_SALES: "sales:view",
@@ -20,6 +22,9 @@ export const PERMISSIONS = Object.freeze({
   CREATE_ANIMAL: "animal:create",
   UPDATE_ANIMAL: "animal:update",
   DELETE_ANIMAL: "animal:delete",
+
+  MANAGE_ANIMAL_CARE: "animal-care:manage",
+  DELETE_ANIMAL_CARE: "animal-care:delete",
 
   MANAGE_USERS: "users:manage",
   MANAGE_STAFF: "staff:manage",
@@ -31,6 +36,8 @@ const STANDARD_VIEW_PERMISSIONS = [
   PERMISSIONS.VIEW_MILK,
   PERMISSIONS.VIEW_FEED,
   PERMISSIONS.VIEW_BREEDING,
+  PERMISSIONS.VIEW_HEALTH,
+  PERMISSIONS.VIEW_GROWTH,
   PERMISSIONS.VIEW_REPORTS,
   PERMISSIONS.VIEW_NOTIFICATIONS,
 ];
@@ -45,6 +52,8 @@ export const ROLE_PERMISSIONS = Object.freeze({
     PERMISSIONS.CREATE_ANIMAL,
     PERMISSIONS.UPDATE_ANIMAL,
     PERMISSIONS.DELETE_ANIMAL,
+    PERMISSIONS.MANAGE_ANIMAL_CARE,
+    PERMISSIONS.DELETE_ANIMAL_CARE,
     PERMISSIONS.MANAGE_STAFF,
   ],
 
@@ -54,11 +63,15 @@ export const ROLE_PERMISSIONS = Object.freeze({
     PERMISSIONS.VIEW_SALES,
     PERMISSIONS.CREATE_ANIMAL,
     PERMISSIONS.UPDATE_ANIMAL,
+    PERMISSIONS.MANAGE_ANIMAL_CARE,
   ],
 
   [ROLES.FARM_WORKER]: [...STANDARD_VIEW_PERMISSIONS],
 
-  [ROLES.VET_OFFICER]: [...STANDARD_VIEW_PERMISSIONS],
+  [ROLES.VET_OFFICER]: [
+    ...STANDARD_VIEW_PERMISSIONS,
+    PERMISSIONS.MANAGE_ANIMAL_CARE,
+  ],
 });
 
 export function hasPermission(user, permission) {

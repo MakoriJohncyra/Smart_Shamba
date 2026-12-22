@@ -74,7 +74,13 @@ const canEditAnimals = hasPermission(
   };
 
   const handleAnimalAdded = (newAnimal) => {
-    setAnimals((previous) => [newAnimal, ...previous]);
+    setAnimals((previous) =>
+      previous.some((animal) => animal.animal_id === newAnimal.animal_id)
+        ? previous.map((animal) =>
+            animal.animal_id === newAnimal.animal_id ? newAnimal : animal,
+          )
+        : [newAnimal, ...previous],
+    );
   };
 
   const handleAnimalUpdated = (updatedAnimal) => {
@@ -85,8 +91,6 @@ const canEditAnimals = hasPermission(
           : animal
       )
     );
-
-    setSelectedAnimalToEdit(null);
   };
 
   const speciesOptions = useMemo(
@@ -311,10 +315,14 @@ const canEditAnimals = hasPermission(
                       <tr key={animal.animal_id}>
                         <td>
                           <div className="herd-animal-name">
-                            <div className="herd-animal-avatar">
-                              {(animal.name || animal.tag_number || "A")
-                                .charAt(0)
-                                .toUpperCase()}
+                            <div className={`herd-animal-avatar ${animal.image_url ? "has-photo" : ""}`}>
+                              {animal.image_url ? (
+                                <img src={animal.image_url} alt="" loading="lazy" />
+                              ) : (
+                                (animal.name || animal.tag_number || "A")
+                                  .charAt(0)
+                                  .toUpperCase()
+                              )}
                             </div>
                             <strong>{animal.name || "Unnamed Animal"}</strong>
                           </div>

@@ -1,9 +1,27 @@
 import cloudinary from "../config/cloudinary.config.js";
 
+export const isCloudinaryConfigured = () =>
+  Boolean(
+    process.env.CLOUDINARY_CLOUD_NAME &&
+      process.env.CLOUDINARY_API_KEY &&
+      process.env.CLOUDINARY_API_SECRET,
+  );
+
+const assertCloudinaryConfigured = () => {
+  if (isCloudinaryConfigured()) return;
+
+  const error = new Error(
+    "Animal photo uploads are not configured. Set the Cloudinary environment variables on the backend.",
+  );
+  error.statusCode = 503;
+  throw error;
+};
+
 export const uploadImage = async (
   file,
   folder = "smart-shamba/animals"
 ) => {
+  assertCloudinaryConfigured();
   if (!file || !file.buffer) {
     throw new Error("A valid image file is required.");
   }
@@ -30,6 +48,7 @@ export const uploadImage = async (
 
 export const deleteImage = async (publicId) => {
   if (!publicId) return null;
+  assertCloudinaryConfigured();
 
   return cloudinary.uploader.destroy(publicId, {
     resource_type: "image",

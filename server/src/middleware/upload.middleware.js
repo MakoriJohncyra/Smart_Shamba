@@ -28,3 +28,16 @@ const upload = multer({
 });
 
 export const uploadAnimalImage = upload.single("image");
+
+export const handleAnimalImageUpload = (req, res, next) => {
+  uploadAnimalImage(req, res, (error) => {
+    if (!error) return next();
+
+    const message =
+      error.code === "LIMIT_FILE_SIZE"
+        ? "The animal photo must be 5 MB or smaller."
+        : error.message || "Unable to read the uploaded animal photo.";
+
+    return res.status(400).json({ success: false, message });
+  });
+};

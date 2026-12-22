@@ -4,6 +4,7 @@ import express from "express";
 import {
   getAnimals,
   getAnimalById,
+  getAnimalHistory,
   createAnimal,
   updateAnimal,
   deleteAnimal
@@ -19,6 +20,7 @@ router.use(authenticateToken);
 
 // Viewing animals: all authenticated farm users.
 router.get("/", getAnimals);
+router.get("/:id/history", getAnimalHistory);
 router.get("/:id", getAnimalById);
 
 // Registering animals: administrators, owners and managers.

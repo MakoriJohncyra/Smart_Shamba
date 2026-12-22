@@ -6,6 +6,7 @@ import {
   FiFilter,
   FiRefreshCw,
   FiPackage,
+  FiDroplet,
   FiUsers,
   FiDollarSign,
   FiClipboard,
@@ -13,12 +14,15 @@ import {
   FiTrash2,
   FiCalendar,
   FiAlertCircle,
+  FiCheckCircle,
+  FiClock,
 } from "react-icons/fi";
 
 import Sidebar from "../components/dashboard/Sidebar";
 import DashboardHeader from "../components/dashboard/DashboardHeader";
 import MobileNavigation from "../components/dashboard/MobileNavigation";
 import RecordFeedModal from "../components/feed/RecordFeedModal";
+import FeedingScheduleModal from "../components/feed/FeedingScheduleModal";
 
 import { useAuth } from "../context/AuthContext";
 import { getAnimals } from "../services/herd.service";
@@ -26,6 +30,8 @@ import {
   getFeedRecords,
   getFeedSummary,
   deleteFeedRecord,
+  getFeedingSchedules,
+  deleteFeedingSchedule,
 } from "../services/feed.service";
 import { getFarms } from "../services/farm.service";
 
@@ -94,6 +100,12 @@ const getAnimalName = (record) => {
   );
 };
 
+const formatRecurrence = (schedule) => {
+  if (schedule.frequency === "DAILY") return "Every day";
+  const days = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+  return `Every ${days[Number(schedule.day_of_week)] || "selected day"}`;
+};
+
 export default function FeedPage() {
   const { user, logout } = useAuth();
 
@@ -101,12 +113,16 @@ export default function FeedPage() {
   const [animals, setAnimals] = useState([]);
   const [farms, setFarms] = useState([]);
   const [records, setRecords] = useState([]);
+  const [schedules, setSchedules] = useState([]);
+  const [activeScheduleCount, setActiveScheduleCount] = useState(0);
 
   const [summary, setSummary] = useState({
     total_records: 0,
     total_cost: 0,
     animals_fed: 0,
     farm_wide_records: 0,
+    total_milk_litres: 0,
+    feed_cost_per_litre: null,
   });
 
   const [consumptionByUnit, setConsumptionByUnit] = useState([]);
@@ -127,6 +143,9 @@ export default function FeedPage() {
 
   const [showModal, setShowModal] = useState(false);
   const [selectedRecord, setSelectedRecord] = useState(null);
+  const [showScheduleModal, setShowScheduleModal] = useState(false);
+  const [selectedSchedule, setSelectedSchedule] = useState(null);
+  const [success, setSuccess] = useState("");
 
   const isAdmin = user?.role === "ADMINISTRATOR";
   const canManage = canManageFeed(user?.role);
@@ -147,6 +166,7 @@ export default function FeedPage() {
           getAnimals(),
           getFeedRecords(dateFilters),
           getFeedSummary(dateFilters),
+          getFeedingSchedules(),
         ];
 
         if (isAdmin) {
@@ -155,7 +175,7 @@ export default function FeedPage() {
 
         const results = await Promise.all(requests);
 
-        const [animalData, recordData, summaryData, farmData = []] =
+        const [animalData, recordData, summaryData, scheduleData, farmData = []] =
           results;
 
         setAnimals(Array.isArray(animalData) ? animalData : []);
@@ -167,6 +187,8 @@ export default function FeedPage() {
             total_cost: 0,
             animals_fed: 0,
             farm_wide_records: 0,
+            total_milk_litres: 0,
+            feed_cost_per_litre: null,
           }
         );
 
@@ -182,6 +204,8 @@ export default function FeedPage() {
             : []
         );
 
+        setSchedules(Array.isArray(scheduleData?.schedules) ? scheduleData.schedules : []);
+        setActiveScheduleCount(Number(scheduleData?.active_count || 0));
         setFarms(Array.isArray(farmData) ? farmData : []);
       } catch (err) {
         console.error("Failed to load feeding data:", err);
@@ -246,6 +270,31 @@ export default function FeedPage() {
     setShowModal(false);
     setSelectedRecord(null);
     loadFeedData(appliedFilters);
+  };
+
+  const handleOpenSchedule = (schedule = null) => {
+    setSelectedSchedule(schedule);
+    setShowScheduleModal(true);
+  };
+
+  const handleScheduleSaved = async (message) => {
+    setShowScheduleModal(false);
+    setSelectedSchedule(null);
+    setSuccess(message);
+    await loadFeedData(appliedFilters);
+  };
+
+  const handleDeleteSchedule = async (schedule) => {
+    if (!window.confirm(`Delete the ${schedule.feed_type} feeding schedule?`)) return;
+    try {
+      setError("");
+      setSuccess("");
+      await deleteFeedingSchedule(schedule.schedule_id);
+      setSuccess("Feeding schedule deleted successfully.");
+      await loadFeedData(appliedFilters);
+    } catch (err) {
+      setError(err.response?.data?.message || "Unable to delete this feeding schedule.");
+    }
   };
 
   const handleDelete = async (record) => {
@@ -380,14 +429,22 @@ export default function FeedPage() {
               </button>
 
               {canManage && (
-                <button
-                  type="button"
-                  className="milk-apply-button"
-                  onClick={handleOpenCreate}
-                >
-                  <FiPlus />
-                  Record Feed
-                </button>
+                <>
+                  <button
+                    type="button"
+                    className="milk-reset-button"
+                    onClick={() => handleOpenSchedule()}
+                  >
+                    <FiClock /> Set Schedule
+                  </button>
+                  <button
+                    type="button"
+                    className="milk-apply-button"
+                    onClick={handleOpenCreate}
+                  >
+                    <FiPlus /> Record Feed
+                  </button>
+                </>
               )}
             </div>
           </div>
@@ -403,6 +460,12 @@ export default function FeedPage() {
               >
                 ×
               </button>
+            </div>
+          )}
+          {success && (
+            <div className="care-alert success" role="status">
+              <FiCheckCircle /><span>{success}</span>
+              <button type="button" onClick={() => setSuccess("")} aria-label="Dismiss message">×</button>
             </div>
           )}
 
@@ -458,6 +521,77 @@ export default function FeedPage() {
                 <small>Not assigned to an individual animal</small>
               </div>
             </div>
+            <div className="milk-summary-card">
+              <div className="milk-summary-icon"><FiClock /></div>
+              <div>
+                <span>Active Schedules</span>
+                <strong>{activeScheduleCount}</strong>
+                <small>Recurring feeding instructions</small>
+              </div>
+            </div>
+
+            <div className="milk-summary-card">
+              <div className="milk-summary-icon"><FiDroplet /></div>
+              <div>
+                <span>Feed Cost / Litre</span>
+                <strong className="feed-cost-value">
+                  {summary.feed_cost_per_litre === null || summary.feed_cost_per_litre === undefined
+                    ? "Not available"
+                    : formatCurrency(summary.feed_cost_per_litre)}
+                </strong>
+                <small>{formatQuantity(summary.total_milk_litres)} L milk in selected period</small>
+              </div>
+            </div>
+          </section>
+
+          <section className="decision-panel" aria-labelledby="feeding-schedules-title">
+            <div className="decision-panel-heading">
+              <div>
+                <h2 id="feeding-schedules-title"><FiClock /> Feeding schedules</h2>
+                <p>Daily and weekly instructions for staff. Schedules do not create feed records automatically.</p>
+              </div>
+              {canManage && (
+                <button type="button" className="herd-add-button" onClick={() => handleOpenSchedule()}>
+                  <FiPlus /> New Schedule
+                </button>
+              )}
+            </div>
+
+            {loading ? (
+              <p className="decision-empty-state">Loading feeding schedules...</p>
+            ) : schedules.length === 0 ? (
+              <p className="decision-empty-state">No feeding schedules have been set.</p>
+            ) : (
+              <div className="schedule-grid">
+                {schedules.map((schedule) => (
+                  <article className={`schedule-card ${schedule.is_active ? "" : "is-inactive"}`} key={schedule.schedule_id}>
+                    <div className="schedule-card-header">
+                      <div>
+                        <h3>{schedule.feed_type}</h3>
+                        <p>{getAnimalName(schedule)}{schedule.tag_number ? ` · ${schedule.tag_number}` : ""}</p>
+                      </div>
+                      <span className={`decision-badge ${schedule.is_active ? "active" : ""}`}>
+                        {schedule.is_active ? "Active" : "Paused"}
+                      </span>
+                    </div>
+                    <dl className="schedule-details">
+                      <div><dt>Quantity</dt><dd>{formatQuantity(schedule.quantity)} {schedule.unit}</dd></div>
+                      <div><dt>Time</dt><dd>{String(schedule.feeding_time).slice(0, 5)}</dd></div>
+                      <div><dt>Repeats</dt><dd>{formatRecurrence(schedule)}</dd></div>
+                      <div><dt>Starts</dt><dd>{formatDate(schedule.start_date)}</dd></div>
+                    </dl>
+                    <p className="schedule-next"><FiCalendar /> Next: {schedule.next_feeding_date ? formatDate(schedule.next_feeding_date) : "No upcoming feeding"}</p>
+                    {schedule.notes && <p className="schedule-notes">{schedule.notes}</p>}
+                    {(canManage || canDelete) && (
+                      <div className="decision-card-actions">
+                        {canManage && <button type="button" className="care-icon-button" onClick={() => handleOpenSchedule(schedule)} aria-label={`Edit ${schedule.feed_type} schedule`} title="Edit schedule"><FiEdit2 /></button>}
+                        {canDelete && <button type="button" className="care-icon-button danger" onClick={() => handleDeleteSchedule(schedule)} aria-label={`Delete ${schedule.feed_type} schedule`} title="Delete schedule"><FiTrash2 /></button>}
+                      </div>
+                    )}
+                  </article>
+                ))}
+              </div>
+            )}
           </section>
 
           <section className="milk-filter-panel">
@@ -807,6 +941,20 @@ export default function FeedPage() {
           farms={farms}
           user={user}
           record={selectedRecord}
+        />
+      )}
+
+      {showScheduleModal && (
+        <FeedingScheduleModal
+          schedule={selectedSchedule}
+          animals={animals}
+          farms={farms}
+          user={user}
+          onClose={() => {
+            setShowScheduleModal(false);
+            setSelectedSchedule(null);
+          }}
+          onSaved={handleScheduleSaved}
         />
       )}
     </div>

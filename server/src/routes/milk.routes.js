@@ -9,6 +9,7 @@ import {
   getMilkProductionSummary,
   getMilkProductionAnalytics,
 } from "../controllers/milk.controller.js";
+import { getMilkYieldAlerts } from "../controllers/milk-alert.controller.js";
 
 import { authenticateToken } from "../middleware/auth.middleware.js";
 import { allowRoles } from "../middleware/role.middleware.js";
@@ -20,6 +21,7 @@ router.use(authenticateToken);
 // View milk production summary
 router.get("/summary", getMilkProductionSummary);
 router.get("/analytics", getMilkProductionAnalytics);
+router.get("/alerts", getMilkYieldAlerts);
 
 // Other milk records
 router.get("/", getMilkRecords);

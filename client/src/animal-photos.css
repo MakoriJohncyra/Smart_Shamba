@@ -1,0 +1,169 @@
+.animal-photo-field {
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+
+.animal-photo-label {
+  display: block;
+  margin-bottom: 8px;
+  color: #344638;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.animal-photo-picker {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 16px;
+  border: 1px dashed #bdcec0;
+  border-radius: 13px;
+  background: #f8fbf7;
+}
+
+.animal-photo-preview {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 96px;
+  height: 96px;
+  flex: 0 0 96px;
+  overflow: hidden;
+  border: 1px solid #dfe9df;
+  border-radius: 14px;
+  background: #eaf3e9;
+  color: #6c8b70;
+  font-size: 30px;
+}
+
+.animal-photo-preview img,
+.herd-animal-avatar.has-photo img,
+.animal-details-avatar.has-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.herd-animal-avatar.has-photo,
+.animal-details-avatar.has-photo {
+  overflow: hidden;
+  padding: 0;
+}
+
+.animal-photo-copy {
+  min-width: 0;
+}
+
+.animal-photo-copy > strong,
+.animal-photo-copy > span {
+  display: block;
+  overflow-wrap: anywhere;
+}
+
+.animal-photo-copy > strong {
+  color: #294533;
+  font-size: 13px;
+}
+
+.animal-photo-copy > span {
+  margin-top: 5px;
+  color: #7a897e;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.animal-photo-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+  margin-top: 12px;
+}
+
+.animal-photo-upload-button,
+.animal-photo-remove-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 40px;
+  padding: 0 12px;
+  border-radius: 8px;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.animal-photo-upload-button {
+  border: 1px solid #cbdbcd;
+  background: #ffffff;
+  color: #216b3b;
+}
+
+.animal-photo-remove-button {
+  border: 1px solid #efd3d3;
+  background: #fff8f8;
+  color: #a33f3f;
+}
+
+.animal-photo-upload-button:hover,
+.animal-photo-remove-button:hover {
+  filter: brightness(0.98);
+}
+
+.animal-photo-upload-button:focus-visible,
+.animal-photo-remove-button:focus-visible {
+  outline: 3px solid rgba(8, 117, 47, 0.2);
+  outline-offset: 2px;
+}
+
+.animal-photo-upload-button:disabled,
+.animal-photo-remove-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.animal-photo-input {
+  display: none;
+}
+
+.animal-photo-error {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 9px 0 0;
+  color: #a43e3e;
+  font-size: 12px;
+}
+
+@media (max-width: 560px) {
+  .animal-photo-picker {
+    align-items: flex-start;
+    gap: 13px;
+    padding: 13px;
+  }
+
+  .animal-photo-preview {
+    width: 76px;
+    height: 76px;
+    flex-basis: 76px;
+  }
+
+  .animal-photo-upload-button,
+  .animal-photo-remove-button {
+    min-height: 44px;
+  }
+}
+
+@media (max-width: 390px) {
+  .animal-photo-picker {
+    flex-direction: column;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animal-photo-upload-button,
+  .animal-photo-remove-button {
+    transition: none;
+  }
+}

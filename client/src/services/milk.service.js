@@ -51,3 +51,9 @@ export const getMilkAnalytics = async (filters = {}) => {
 
   return response.data;
 };
+
+// Fetch animals whose recent average yield has dropped significantly.
+export const getMilkYieldAlerts = async (filters = {}) => {
+  const response = await api.get("/milk/alerts", { params: filters });
+  return response.data;
+};

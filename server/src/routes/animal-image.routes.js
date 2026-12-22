@@ -7,7 +7,7 @@ import {
 
 import { authenticateToken } from "../middleware/auth.middleware.js";
 import { allowRoles } from "../middleware/role.middleware.js";
-import { uploadAnimalImage } from "../middleware/upload.middleware.js";
+import { handleAnimalImageUpload } from "../middleware/upload.middleware.js";
 
 const router = express.Router();
 
@@ -18,7 +18,7 @@ router.use(authenticateToken);
 router.post(
   "/:id/image",
   allowRoles("ADMINISTRATOR", "FARM_OWNER", "FARM_MANAGER"),
-  uploadAnimalImage,
+  handleAnimalImageUpload,
   uploadAnimalImageController
 );
 

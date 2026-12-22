@@ -42,3 +42,23 @@ export const getFeedSummary = async (filters = {}) => {
 
   return response.data;
 };
+
+export const getFeedingSchedules = async (filters = {}) => {
+  const response = await api.get("/feed/schedules", { params: filters });
+  return response.data;
+};
+
+export const createFeedingSchedule = async (data) => {
+  const response = await api.post("/feed/schedules", data);
+  return response.data;
+};
+
+export const updateFeedingSchedule = async (scheduleId, data) => {
+  const response = await api.put(`/feed/schedules/${scheduleId}`, data);
+  return response.data;
+};
+
+export const deleteFeedingSchedule = async (scheduleId) => {
+  const response = await api.delete(`/feed/schedules/${scheduleId}`);
+  return response.data;
+};
