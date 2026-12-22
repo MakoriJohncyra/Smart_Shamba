@@ -166,7 +166,7 @@ export async function googleLogin(idToken) {
             role, is_active, token_version
      FROM "user"
      WHERE google_id = $1`,
-    [googleId]
+    [googleId],
   );
 
   let user = result.rows[0];
@@ -177,12 +177,12 @@ export async function googleLogin(idToken) {
       `SELECT user_id
        FROM "user"
        WHERE email = $1`,
-      [email]
+      [email],
     );
 
     if (existingAccount.rows.length > 0) {
       const error = new Error(
-        "An account with this email already exists. Sign in using your password first."
+        "An account with this email already exists. Sign in using your password first.",
       );
       error.statusCode = 409;
       throw error;
@@ -198,7 +198,7 @@ export async function googleLogin(idToken) {
        VALUES ($1, $2, $3, $4, $5)
        RETURNING user_id, farm_id, full_name, email,
                  role, is_active, token_version`,
-      [fullName, email, passwordHash, "FARM_OWNER", googleId]
+      [fullName, email, passwordHash, "FARM_OWNER", googleId],
     );
 
     user = result.rows[0];
@@ -224,4 +224,63 @@ export async function googleLogin(idToken) {
       role: user.role,
     },
   };
+}
+
+// Update the authenticated user's own profile.
+export async function updateUserProfile(userId, profileData) {
+  const { full_name, email, phone } = profileData;
+  const normalizedEmail = email.trim().toLowerCase();
+
+  // Check whether another account already uses this email.
+  const existingUser = await pool.query(
+    `SELECT user_id
+     FROM "user"
+     WHERE email = $1 AND user_id <> $2`,
+    [normalizedEmail, userId],
+  );
+
+  if (existingUser.rows.length > 0) {
+    const error = new Error("This email address is already registered.");
+    error.statusCode = 409;
+    throw error;
+  }
+
+  try {
+    const result = await pool.query(
+      `UPDATE "user"
+       SET
+         full_name = $1,
+         email = $2,
+         phone = $3
+       WHERE user_id = $4
+       RETURNING
+         user_id,
+         farm_id,
+         full_name,
+         email,
+         phone,
+         role,
+         is_active,
+         created_at`,
+      [full_name.trim(), normalizedEmail, phone || null, userId],
+    );
+
+    if (result.rows.length === 0) {
+      const error = new Error("User account not found.");
+      error.statusCode = 404;
+      throw error;
+    }
+
+    return result.rows[0];
+  } catch (error) {
+    if (error.code === "23505") {
+      const duplicateError = new Error(
+        "This email address is already registered.",
+      );
+      duplicateError.statusCode = 409;
+      throw duplicateError;
+    }
+
+    throw error;
+  }
 }

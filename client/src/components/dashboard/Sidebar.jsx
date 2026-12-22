@@ -35,8 +35,18 @@ const navigation = [
   {
     title: "MANAGEMENT",
     items: [
-      { name: "Sales & Expenses", path: "/finances", icon: FiDollarSign },
-      { name: "Sales Records", path: "/sales", icon: FiShoppingBag },
+      {
+        name: "Sales & Expenses",
+        path: "/finances",
+        icon: FiDollarSign,
+        permission: PERMISSIONS.VIEW_FINANCE,
+},
+      {
+        name: "Sales Records",
+        path: "/sales",
+        icon: FiShoppingBag,
+        permission: PERMISSIONS.VIEW_SALES,
+      },
       {
         name: "Staff & Roles",
         path: "/staff",
