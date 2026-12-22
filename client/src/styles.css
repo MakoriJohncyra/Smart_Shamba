@@ -3681,16 +3681,13 @@ button {
 @media (max-width: 750px) {
   .staff-invite-form {
     grid-template-columns: 1fr;
+  }
+}
 
-
-/* =========================================
-   SMART SHAMBA - CALF MANAGEMENT
 
 .calves-content {
   padding-bottom: 100px;
 }
-
-/* PAGE HEADING */
 
 .calves-heading {
   display: flex;
