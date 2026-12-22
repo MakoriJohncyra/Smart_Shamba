@@ -145,3 +145,56 @@ export async function sendStaffInvitationEmail({
     `,
   });
 }
+export async function sendSupportRequestEmail({
+  fullName,
+  email,
+  role,
+  farmId,
+  category,
+  subject,
+  message,
+}) {
+  const fromAddress =
+    process.env.SMTP_FROM || process.env.SMTP_USER;
+
+  const supportAddress =
+    process.env.SUPPORT_EMAIL || fromAddress;
+
+  const safeName = escapeHtml(fullName);
+  const safeEmail = escapeHtml(email);
+  const safeRole = escapeHtml(role.replaceAll("_", " "));
+  const safeCategory = escapeHtml(category.replaceAll("_", " "));
+  const safeSubject = escapeHtml(subject);
+  const safeMessage = escapeHtml(message).replaceAll("\n", "<br>");
+
+  await getTransporter().sendMail({
+    from: `"Smart Shamba Support" <${fromAddress}>`,
+    to: supportAddress,
+    replyTo: email,
+    subject: `[Smart Shamba Support] ${category}: ${subject}`,
+    text: [
+      "New Smart Shamba support request",
+      "",
+      `From: ${fullName} <${email}>`,
+      `Role: ${role}`,
+      `Farm ID: ${farmId || "Not assigned"}`,
+      `Category: ${category}`,
+      "",
+      `Subject: ${subject}`,
+      "",
+      message,
+    ].join("\n"),
+    html: `
+      <div style="font-family:Arial,sans-serif;line-height:1.6;color:#243329">
+        <h2>New Smart Shamba support request</h2>
+        <p><strong>From:</strong> ${safeName} &lt;${safeEmail}&gt;</p>
+        <p><strong>Role:</strong> ${safeRole}</p>
+        <p><strong>Farm ID:</strong> ${farmId || "Not assigned"}</p>
+        <p><strong>Category:</strong> ${safeCategory}</p>
+        <p><strong>Subject:</strong> ${safeSubject}</p>
+        <hr>
+        <p>${safeMessage}</p>
+      </div>
+    `,
+  });
+}

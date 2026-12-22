@@ -19,7 +19,7 @@ import reportRoutes from "./routes/reports.routes.js";
 import excelRoutes from "./routes/excel.routes.js";
 import userRoutes from "./routes/user.routes.js";
 import staffRoutes from "./routes/staff.routes.js";
-
+import supportRoutes from "./routes/support.routes.js";
 
 const app = express();
 
@@ -53,6 +53,8 @@ app.use("/api/v1/animal-images", animalImageRoutes);
 app.use("/api/v1/pdf", pdfRoutes);
 app.use("/api/v1/users", userRoutes);
 app.use("/api/v1/staff", staffRoutes);
+app.use("/api/v1/support", supportRoutes);
+
 // Welcome route
 app.get("/", (req, res) => {
   res.json({

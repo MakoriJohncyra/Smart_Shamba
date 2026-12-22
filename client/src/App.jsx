@@ -25,7 +25,7 @@ import FinancePage from "./pages/FinancePage";
 import SalesPage from "./pages/SalesPage";
 import NotificationsPage from "./pages/NotificationsPage";
 import SettingsPage from "./pages/SettingsPage";
-
+import HelpPage from "./pages/HelpPage";
 import ErrorPage from "./pages/ErrorPage";
 import ProtectedRoute from "./components/ProtectedRoute";
 import { PERMISSIONS } from "./utils/permissions";
@@ -51,7 +51,7 @@ export default function App() {
             path="/unauthorized"
             element={<ErrorPage status={403} />}
           />
-
+          <Route path="/help" element={<HelpPage />} />
           <Route
             path="/server-error"
             element={<ErrorPage status={500} />}
