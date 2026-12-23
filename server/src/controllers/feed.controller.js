@@ -2,6 +2,14 @@ import { pool } from "../config/db.js";
 import { logAudit } from "../services/audit.service.js";
 import { calculateFeedCostPerLitre } from "../services/decision-support.service.js";
 
+function hasFeedExpense(cost) {
+  return cost !== null && cost !== undefined && Number(cost) > 0;
+}
+
+function getFeedExpenseDescription(feedType, quantity, unit) {
+  return `Feed: ${feedType.trim()} — ${quantity} ${unit.trim()}`;
+}
+
 // GET all feed records
 export async function getFeedRecords(req, res, next) {
   try {
@@ -323,28 +331,67 @@ export async function createFeedRecord(req, res, next) {
       }
     }
 
-    const result = await pool.query(
-      `INSERT INTO feed_record (
-        farm_id,
-        animal_id,
-        recorded_by,
-        feed_type,
-        quantity,
-        unit,
-        cost
-      )
-      VALUES ($1, $2, $3, $4, $5, $6, $7)
-      RETURNING *`,
-      [
-        targetFarmId,
-        animal_id ?? null,
-        user_id,
-        feed_type.trim(),
-        quantity,
-        unit.trim(),
-        cost ?? null,
-      ],
-    );
+    const client = await pool.connect();
+    let result;
+
+    try {
+      await client.query("BEGIN");
+
+      let transactionId = null;
+      if (hasFeedExpense(cost)) {
+        const expenseResult = await client.query(
+          `INSERT INTO financial_transaction (
+            farm_id,
+            transaction_type,
+            category,
+            amount,
+            description,
+            recorded_by
+          )
+          VALUES ($1, 'EXPENSE', 'Feed', $2, $3, $4)
+          RETURNING transaction_id`,
+          [
+            targetFarmId,
+            cost,
+            getFeedExpenseDescription(feed_type, quantity, unit),
+            user_id,
+          ],
+        );
+        transactionId = expenseResult.rows[0].transaction_id;
+      }
+
+      result = await client.query(
+        `INSERT INTO feed_record (
+          farm_id,
+          animal_id,
+          recorded_by,
+          feed_type,
+          quantity,
+          unit,
+          cost,
+          transaction_id
+        )
+        VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+        RETURNING *`,
+        [
+          targetFarmId,
+          animal_id ?? null,
+          user_id,
+          feed_type.trim(),
+          quantity,
+          unit.trim(),
+          cost ?? null,
+          transactionId,
+        ],
+      );
+
+      await client.query("COMMIT");
+    } catch (error) {
+      await client.query("ROLLBACK");
+      throw error;
+    } finally {
+      client.release();
+    }
 
     // Record audit activity
     await logAudit({
@@ -515,24 +562,98 @@ export async function updateFeedRecord(req, res, next) {
       }
     }
 
-    const result = await pool.query(
-      `UPDATE feed_record
-       SET animal_id = $1,
-           feed_type = $2,
-           quantity = $3,
-           unit = $4,
-           cost = $5
-       WHERE feed_record_id = $6
-       RETURNING *`,
-      [
-        newAnimalId,
-        newFeedType.trim(),
+    const client = await pool.connect();
+    let result;
+
+    try {
+      await client.query("BEGIN");
+
+      let transactionId = existing.transaction_id || null;
+      const description = getFeedExpenseDescription(
+        newFeedType,
         newQuantity,
-        newUnit.trim(),
-        newCost,
-        id,
-      ],
-    );
+        newUnit,
+      );
+
+      if (hasFeedExpense(newCost) && transactionId) {
+        await client.query(
+          `UPDATE financial_transaction
+           SET transaction_type = 'EXPENSE',
+               category = 'Feed',
+               amount = $1,
+               description = $2
+           WHERE transaction_id = $3`,
+          [newCost, description, transactionId],
+        );
+      } else if (hasFeedExpense(newCost)) {
+        const expenseResult = await client.query(
+          `INSERT INTO financial_transaction (
+            farm_id,
+            transaction_type,
+            category,
+            amount,
+            transaction_date,
+            description,
+            recorded_by
+          )
+          VALUES (
+            $1,
+            'EXPENSE',
+            'Feed',
+            $2,
+            (SELECT recorded_at::date FROM feed_record WHERE feed_record_id = $3),
+            $4,
+            $5
+          )
+          RETURNING transaction_id`,
+          [
+            existing.farm_id,
+            newCost,
+            id,
+            description,
+            req.user.user_id,
+          ],
+        );
+        transactionId = expenseResult.rows[0].transaction_id;
+      } else {
+        transactionId = null;
+      }
+
+      result = await client.query(
+        `UPDATE feed_record
+         SET animal_id = $1,
+             feed_type = $2,
+             quantity = $3,
+             unit = $4,
+             cost = $5,
+             transaction_id = $6
+         WHERE feed_record_id = $7
+         RETURNING *`,
+        [
+          newAnimalId,
+          newFeedType.trim(),
+          newQuantity,
+          newUnit.trim(),
+          newCost,
+          transactionId,
+          id,
+        ],
+      );
+
+      if (existing.transaction_id && !transactionId) {
+        await client.query(
+          "DELETE FROM financial_transaction WHERE transaction_id = $1",
+          [existing.transaction_id],
+        );
+      }
+
+      await client.query("COMMIT");
+    } catch (error) {
+      await client.query("ROLLBACK");
+      throw error;
+    } finally {
+      client.release();
+    }
 
     // Record audit activity
     await logAudit({
@@ -604,7 +725,27 @@ export async function deleteFeedRecord(req, res, next) {
 
     query += " RETURNING *";
 
-    const result = await pool.query(query, values);
+    const client = await pool.connect();
+    let result;
+
+    try {
+      await client.query("BEGIN");
+      result = await client.query(query, values);
+
+      if (result.rows[0]?.transaction_id) {
+        await client.query(
+          "DELETE FROM financial_transaction WHERE transaction_id = $1",
+          [result.rows[0].transaction_id],
+        );
+      }
+
+      await client.query("COMMIT");
+    } catch (error) {
+      await client.query("ROLLBACK");
+      throw error;
+    } finally {
+      client.release();
+    }
 
     if (result.rows.length === 0) {
       return res.status(404).json({

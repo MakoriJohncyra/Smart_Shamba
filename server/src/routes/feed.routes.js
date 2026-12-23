@@ -51,7 +51,7 @@ router.get("/:id", getFeedRecordById);
 // Create feed records
 router.post(
   "/",
-  allowRoles("ADMINISTRATOR", "FARM_OWNER", "FARM_MANAGER"),
+  allowRoles("ADMINISTRATOR", "FARM_OWNER", "FARM_MANAGER", "FARM_WORKER"),
   createFeedRecord,
 );
 

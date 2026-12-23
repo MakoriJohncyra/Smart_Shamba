@@ -548,13 +548,21 @@ button {
 
 .notification-indicator {
   position: absolute;
-  top: 0;
-  right: 0;
-  width: 7px;
-  height: 7px;
+  top: -8px;
+  right: -10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 4px;
   border: 1px solid white;
-  border-radius: 50%;
+  border-radius: 999px;
   background: #ed8b43;
+  color: #fff;
+  font-size: 9px;
+  font-weight: 750;
+  line-height: 1;
 }
 
 .topbar-divider {
@@ -1191,6 +1199,18 @@ button {
 
 /* Loading and error states */
 
+.route-loading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  gap: 15px;
+  background: #f6f8f5;
+  color: #66736a;
+  font-size: 14px;
+}
+
 .dashboard-state {
   display: flex;
   flex-direction: column;
@@ -1642,6 +1662,11 @@ button {
   color: #78837b;
 }
 
+.herd-status.deceased {
+  background: #f8e8e8;
+  color: #8f3232;
+}
+
 .herd-view-button {
   display: inline-flex;
   align-items: center;
@@ -1905,6 +1930,68 @@ button {
   color: #a0aaa1;
 }
 
+.herd-field-help {
+  display: block;
+  margin-top: 7px;
+  color: #657369;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.deceased-workflow-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-bottom: 20px;
+  padding: 13px 14px;
+  border: 1px solid #ecd7b8;
+  border-radius: 9px;
+  background: #fff9ef;
+  color: #76501f;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.deceased-workflow-notice svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+  font-size: 18px;
+}
+
+.deceased-workflow-notice p {
+  margin: 0;
+}
+
+.deceased-notes-field {
+  grid-column: 1 / -1;
+}
+
+.deceased-notes-field textarea {
+  width: 100%;
+  min-height: 110px;
+  padding: 12px;
+  border: 1px solid #e0e9df;
+  border-radius: 9px;
+  outline: none;
+  background: #fbfcfb;
+  color: #344638;
+  font-family: inherit;
+  font-size: 13px;
+  line-height: 1.5;
+  resize: vertical;
+  transition: 0.2s ease;
+}
+
+.deceased-notes-field textarea:focus {
+  border-color: #08752f;
+  box-shadow: 0 0 0 3px rgba(8, 117, 47, 0.08);
+  background: #ffffff;
+}
+
+.deceased-notes-field textarea::placeholder {
+  color: #a0aaa1;
+}
+
 .herd-form-error {
   display: flex;
   align-items: center;
@@ -1962,6 +2049,14 @@ button {
 .herd-submit-button:hover:not(:disabled) {
   background: #056326;
   transform: translateY(-1px);
+}
+
+.deceased-submit-button {
+  background: #8f3232;
+}
+
+.deceased-submit-button:hover:not(:disabled) {
+  background: #742727;
 }
 
 .herd-submit-button:disabled,
@@ -2131,6 +2226,18 @@ button {
   color: #a43e3e;
 }
 
+.animal-details-status.deceased {
+  background: #f8e8e8;
+  color: #8f3232;
+}
+
+.deceased-details-section {
+  padding: 16px;
+  border: 1px solid #ecd4d4;
+  border-radius: 12px;
+  background: #fff8f8;
+}
+
 .animal-details-section {
   margin-bottom: 25px;
 }
@@ -2259,6 +2366,35 @@ button {
 
 .herd-edit-button:focus-visible {
   outline: 3px solid rgba(8, 117, 47, 0.2);
+  outline-offset: 2px;
+}
+
+.herd-deceased-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 0 11px;
+  border: 1px solid #ead3d3;
+  border-radius: 8px;
+  background: #fff5f5;
+  color: #8f3232;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+.herd-deceased-button:hover {
+  border-color: #dcbcbc;
+  background: #fbe9e9;
+  transform: translateY(-1px);
+}
+
+.herd-deceased-button:focus-visible {
+  outline: 3px solid rgba(143, 50, 50, 0.2);
   outline-offset: 2px;
 }
 
@@ -5319,6 +5455,13 @@ button {
   gap: 7px;
 }
 
+.finance-linked-note {
+  color: #66756c;
+  font-size: 11px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
 .finance-row-actions button {
   display: flex;
   align-items: center;
@@ -6681,7 +6824,7 @@ button {
 
 .notifications-filters {
   display: grid;
-  grid-template-columns: repeat(2, minmax(180px, 1fr));
+  grid-template-columns: minmax(180px, 320px);
   gap: 15px;
   max-width: 620px;
   margin-top: 22px;
@@ -6846,14 +6989,9 @@ button {
   color: #3974b9;
 }
 
-.notifications-channel-sms {
-  background: #fff5e9;
-  color: #b87522;
-}
-
-.notifications-channel-email {
-  background: #f4efff;
-  color: #7952b4;
+.notification-due-date {
+  color: #a05d21;
+  font-weight: 650;
 }
 
 .notification-date {

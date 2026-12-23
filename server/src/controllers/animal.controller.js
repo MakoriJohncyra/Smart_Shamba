@@ -1,10 +1,21 @@
 import { pool } from "../config/db.js";
 import { logAudit } from "../services/audit.service.js";
+import { toDateString } from "../services/decision-support.service.js";
 
 const validSexes = ["MALE", "FEMALE", "UNKNOWN"];
 
 function isValidId(id) {
   return /^\d+$/.test(String(id)) && Number(id) > 0;
+}
+
+function isValidDateOnly(value) {
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    return false;
+  }
+
+  const parsed = new Date(`${value}T00:00:00Z`);
+  return !Number.isNaN(parsed.getTime()) &&
+    parsed.toISOString().slice(0, 10) === value;
 }
 
 // GET /api/v1/animals
@@ -452,20 +463,22 @@ export async function updateAnimal(req, res, next) {
         });
       }
 
-      if (
-        field === "status" &&
-        (typeof value !== "string" || !value.trim() || value.length > 30)
-      ) {
+      if (field === "status" && !["ACTIVE", "INACTIVE"].includes(value)) {
         return res.status(400).json({
           success: false,
-          message: "Provide a valid animal status",
+          message: value === "DECEASED"
+            ? "Use the deceased workflow to record or update a death."
+            : "Animal status must be ACTIVE or INACTIVE.",
         });
       }
     }
 
-    const setClause = updates
-      .map((field, index) => `${field} = $${index + 1}`)
-      .join(", ");
+    const setClause = [
+      ...updates.map((field, index) => `${field} = $${index + 1}`),
+      ...(updates.includes("status")
+        ? ["death_date = NULL", "cause_of_death = NULL", "death_notes = NULL"]
+        : []),
+    ].join(", ");
 
     const isAdmin = req.user.role === "ADMINISTRATOR";
 
@@ -532,6 +545,131 @@ export async function updateAnimal(req, res, next) {
   }
 }
 
+// PATCH /api/v1/animals/:id/deceased
+export async function markAnimalDeceased(req, res, next) {
+  try {
+    const { id } = req.params;
+    const { death_date, cause_of_death, death_notes } = req.body;
+
+    if (!isValidId(id)) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid animal ID",
+      });
+    }
+
+    if (!isValidDateOnly(death_date)) {
+      return res.status(400).json({
+        success: false,
+        message: "A valid death date is required in YYYY-MM-DD format.",
+      });
+    }
+
+    if (death_date > toDateString()) {
+      return res.status(400).json({
+        success: false,
+        message: "Death date cannot be in the future.",
+      });
+    }
+
+    if (
+      cause_of_death !== undefined &&
+      cause_of_death !== null &&
+      (typeof cause_of_death !== "string" || cause_of_death.trim().length > 180)
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Cause of death must be text of at most 180 characters.",
+      });
+    }
+
+    if (
+      death_notes !== undefined &&
+      death_notes !== null &&
+      (typeof death_notes !== "string" || death_notes.trim().length > 2000)
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Death notes must be text of at most 2,000 characters.",
+      });
+    }
+
+    const existingResult = await pool.query(
+      `SELECT animal_id, farm_id, tag_number, name, status, date_of_birth
+       FROM animal
+       WHERE animal_id = $1
+         AND ($2 = 'ADMINISTRATOR' OR farm_id = $3)`,
+      [id, req.user.role, req.user.farm_id ?? null],
+    );
+
+    if (existingResult.rows.length === 0) {
+      return res.status(404).json({
+        success: false,
+        message: "Animal not found or access denied",
+      });
+    }
+
+    const existing = existingResult.rows[0];
+    const birthDate = existing.date_of_birth instanceof Date
+      ? toDateString(existing.date_of_birth)
+      : String(existing.date_of_birth || "").slice(0, 10);
+
+    if (birthDate && death_date < birthDate) {
+      return res.status(400).json({
+        success: false,
+        message: "Death date cannot be earlier than the animal's date of birth.",
+      });
+    }
+
+    const result = await pool.query(
+      `UPDATE animal
+       SET status = 'DECEASED',
+           death_date = $1,
+           cause_of_death = $2,
+           death_notes = $3
+       WHERE animal_id = $4
+       RETURNING *`,
+      [
+        death_date,
+        cause_of_death?.trim() || null,
+        death_notes?.trim() || null,
+        id,
+      ],
+    );
+
+    const animal = result.rows[0];
+    const wasAlreadyDeceased = existing.status === "DECEASED";
+
+    await logAudit({
+      user_id: req.user.user_id,
+      farm_id: animal.farm_id,
+      action: wasAlreadyDeceased
+        ? "ANIMAL_DEATH_RECORD_UPDATED"
+        : "ANIMAL_MARKED_DECEASED",
+      entity_name: "animal",
+      entity_id: animal.animal_id,
+      details: {
+        tag_number: animal.tag_number,
+        previous_status: existing.status,
+        new_status: animal.status,
+        death_date: animal.death_date,
+        cause_of_death: animal.cause_of_death,
+      },
+      ip_address: req.ip,
+    });
+
+    return res.status(200).json({
+      success: true,
+      message: wasAlreadyDeceased
+        ? "Death record updated successfully."
+        : "Animal marked as deceased. Its history has been preserved.",
+      animal,
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
 // DELETE /api/v1/animals/:id
 // Deactivate instead of permanently deleting.
 export async function deleteAnimal(req, res, next) {
@@ -550,11 +688,17 @@ export async function deleteAnimal(req, res, next) {
     const result = await pool.query(
       isAdmin
         ? `UPDATE animal
-           SET status = 'INACTIVE'
+           SET status = 'INACTIVE',
+               death_date = NULL,
+               cause_of_death = NULL,
+               death_notes = NULL
            WHERE animal_id = $1
            RETURNING *`
         : `UPDATE animal
-           SET status = 'INACTIVE'
+           SET status = 'INACTIVE',
+               death_date = NULL,
+               cause_of_death = NULL,
+               death_notes = NULL
            WHERE animal_id = $1 AND farm_id = $2
            RETURNING *`,
       isAdmin ? [id] : [id, req.user.farm_id],

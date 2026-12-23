@@ -7,6 +7,7 @@ import {
   getAnimalHistory,
   createAnimal,
   updateAnimal,
+  markAnimalDeceased,
   deleteAnimal
 } from "../controllers/animal.controller.js";
 
@@ -28,6 +29,13 @@ router.post(
   "/",
   allowRoles("ADMINISTRATOR", "FARM_OWNER", "FARM_MANAGER"),
   createAnimal
+);
+
+// Recording or correcting a death: administrators, owners and managers.
+router.patch(
+  "/:id/deceased",
+  allowRoles("ADMINISTRATOR", "FARM_OWNER", "FARM_MANAGER"),
+  markAnimalDeceased
 );
 
 // Updating animals: administrators, owners and managers.

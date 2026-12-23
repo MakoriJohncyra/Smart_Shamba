@@ -42,10 +42,19 @@ CREATE TABLE animal (
   sex VARCHAR(10) CHECK (sex IN ('MALE','FEMALE','UNKNOWN')),
   date_of_birth DATE,
   status VARCHAR(30) NOT NULL DEFAULT 'ACTIVE',
+  death_date DATE,
+  cause_of_death VARCHAR(180),
+  death_notes TEXT,
   image_url TEXT,
   image_public_id TEXT,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-  UNIQUE (farm_id, tag_number)
+  UNIQUE (farm_id, tag_number),
+  CONSTRAINT animal_death_date_after_birth
+    CHECK (
+      death_date IS NULL
+      OR date_of_birth IS NULL
+      OR death_date >= date_of_birth
+    )
 );
 
 
@@ -104,6 +113,7 @@ CREATE TABLE milk_record (
 CREATE TABLE feed_record (
   feed_record_id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   farm_id BIGINT NOT NULL REFERENCES farm(farm_id) ON DELETE CASCADE,
+  transaction_id BIGINT,
   animal_id BIGINT REFERENCES animal(animal_id) ON DELETE SET NULL,
   recorded_by BIGINT REFERENCES "user"(user_id) ON DELETE SET NULL,
   feed_type VARCHAR(120) NOT NULL,
@@ -168,9 +178,16 @@ CREATE TABLE financial_transaction (
   recorded_by BIGINT REFERENCES "user"(user_id) ON DELETE SET NULL
 );
 
+ALTER TABLE feed_record
+  ADD CONSTRAINT feed_record_transaction_id_fk
+    FOREIGN KEY (transaction_id)
+    REFERENCES financial_transaction(transaction_id) ON DELETE RESTRICT,
+  ADD CONSTRAINT feed_record_transaction_id_unique UNIQUE (transaction_id);
+
 CREATE TABLE sale (
   sale_id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   farm_id BIGINT NOT NULL REFERENCES farm(farm_id) ON DELETE CASCADE,
+  transaction_id BIGINT NOT NULL,
   animal_id BIGINT REFERENCES animal(animal_id) ON DELETE SET NULL,
   product_description VARCHAR(180) NOT NULL,
   quantity NUMERIC(10,2) NOT NULL CHECK (quantity > 0),
@@ -179,7 +196,11 @@ CREATE TABLE sale (
   total_amount NUMERIC(12,2) NOT NULL CHECK (total_amount >= 0),
   buyer_name VARCHAR(150),
   sale_date DATE NOT NULL DEFAULT CURRENT_DATE,
-  recorded_by BIGINT REFERENCES "user"(user_id) ON DELETE SET NULL
+  recorded_by BIGINT REFERENCES "user"(user_id) ON DELETE SET NULL,
+  CONSTRAINT sale_transaction_id_fk
+    FOREIGN KEY (transaction_id)
+    REFERENCES financial_transaction(transaction_id) ON DELETE RESTRICT,
+  CONSTRAINT sale_transaction_id_unique UNIQUE (transaction_id)
 );
 
 CREATE TABLE notification (
@@ -188,9 +209,13 @@ CREATE TABLE notification (
   farm_id BIGINT REFERENCES farm(farm_id) ON DELETE CASCADE,
   title VARCHAR(180) NOT NULL,
   message TEXT NOT NULL,
-  channel VARCHAR(20) NOT NULL DEFAULT 'IN_APP' CHECK (channel IN ('IN_APP','SMS','EMAIL')),
+  channel VARCHAR(20) NOT NULL DEFAULT 'IN_APP' CHECK (channel = 'IN_APP'),
+  event_type VARCHAR(40),
+  due_date DATE,
+  event_key VARCHAR(180),
   is_read BOOLEAN NOT NULL DEFAULT FALSE,
-  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  CONSTRAINT notification_user_event_key_unique UNIQUE (user_id, event_key)
 );
 
 CREATE TABLE audit_log (
@@ -207,6 +232,7 @@ CREATE TABLE audit_log (
 
 -- Frequently used lookup indexes
 CREATE INDEX idx_animal_farm ON animal(farm_id);
+CREATE INDEX idx_animal_farm_status ON animal(farm_id, status);
 CREATE INDEX idx_milk_animal_date ON milk_record(animal_id, record_date);
 CREATE INDEX idx_health_animal_date ON health_record(animal_id, visit_date);
 CREATE INDEX idx_vaccination_due ON vaccination_record(next_due_date);

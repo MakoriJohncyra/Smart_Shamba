@@ -1,8 +1,11 @@
 import { pool } from "../config/db.js";
 import { logAudit } from "../services/audit.service.js";
+import { syncInAppNotifications } from "../services/notification.service.js";
 
 export async function getNotifications(req, res, next) {
   try {
+    await syncInAppNotifications(req.user);
+
     const {
       is_read,
       channel,
@@ -39,7 +42,7 @@ export async function getNotifications(req, res, next) {
 
     // Filter by notification channel.
     if (channel !== undefined) {
-      const validChannels = ["IN_APP", "SMS", "EMAIL"];
+      const validChannels = ["IN_APP"];
 
       if (!validChannels.includes(channel)) {
         return res.status(400).json({
@@ -127,6 +130,9 @@ export async function getNotifications(req, res, next) {
          n.title,
          n.message,
          n.channel,
+         n.event_type,
+         n.due_date,
+         n.event_key,
          n.is_read,
          n.created_at
        FROM notification n
@@ -222,7 +228,7 @@ export async function createNotification(req, res, next) {
     }
 
     // Validate channel.
-    const validChannels = ["IN_APP", "SMS", "EMAIL"];
+    const validChannels = ["IN_APP"];
 
     if (!validChannels.includes(channel)) {
       return res.status(400).json({
@@ -230,8 +236,14 @@ export async function createNotification(req, res, next) {
       });
     }
 
+    if (user_id === undefined || user_id === null || user_id === "") {
+      return res.status(400).json({
+        message: "A recipient user ID is required.",
+      });
+    }
+
     let targetFarmId = farm_id ?? req.user.farm_id ?? null;
-    const targetUserId = user_id ?? null;
+    const targetUserId = user_id;
 
     // Non-administrators can only notify users within their own farm.
     if (req.user.role !== "ADMINISTRATOR") {
@@ -475,8 +487,47 @@ export async function markAllNotificationsAsRead(req, res, next) {
   }
 }
 
+export async function getNotificationStats(req, res, next) {
+  try {
+    await syncInAppNotifications(req.user);
+
+    const { user_id } = req.query;
+    const values = [];
+    const conditions = [];
+
+    if (req.user.role === "ADMINISTRATOR") {
+      if (user_id !== undefined) {
+        if (!/^\d+$/.test(user_id)) {
+          return res.status(400).json({ message: "Invalid user ID." });
+        }
+        values.push(user_id);
+        conditions.push(`user_id = $${values.length}`);
+      }
+    } else {
+      values.push(req.user.user_id);
+      conditions.push(`user_id = $${values.length}`);
+    }
+
+    const result = await pool.query(
+      `SELECT
+        COUNT(*)::INTEGER AS total_count,
+        COUNT(*) FILTER (WHERE is_read = FALSE)::INTEGER AS unread_count,
+        COUNT(*) FILTER (WHERE is_read = TRUE)::INTEGER AS read_count
+      FROM notification
+      ${conditions.length ? `WHERE ${conditions.join(" AND ")}` : ""}`,
+      values,
+    );
+
+    res.status(200).json(result.rows[0]);
+  } catch (error) {
+    next(error);
+  }
+}
+
 export async function getUnreadNotificationCount(req, res, next) {
   try {
+    await syncInAppNotifications(req.user);
+
     const { user_id } = req.query;
 
     const values = [];

@@ -125,10 +125,14 @@ export async function getFinancialTransactions(req, res, next) {
       SELECT
         ft.*,
         f.farm_name,
-        u.full_name AS recorded_by_name
+        u.full_name AS recorded_by_name,
+        s.sale_id,
+        fr.feed_record_id
       FROM financial_transaction ft
       JOIN farm f ON ft.farm_id = f.farm_id
       LEFT JOIN "user" u ON ft.recorded_by = u.user_id
+      LEFT JOIN sale s ON s.transaction_id = ft.transaction_id
+      LEFT JOIN feed_record fr ON fr.transaction_id = ft.transaction_id
       ${conditions.length ? `WHERE ${conditions.join(" AND ")}` : ""}
       ORDER BY ft.transaction_date DESC, ft.transaction_id DESC
     `;
@@ -172,10 +176,14 @@ export async function getFinancialTransactionById(req, res, next) {
       `SELECT
          ft.*,
          f.farm_name,
-         u.full_name AS recorded_by_name
+         u.full_name AS recorded_by_name,
+         s.sale_id,
+         fr.feed_record_id
        FROM financial_transaction ft
        JOIN farm f ON ft.farm_id = f.farm_id
        LEFT JOIN "user" u ON ft.recorded_by = u.user_id
+       LEFT JOIN sale s ON s.transaction_id = ft.transaction_id
+       LEFT JOIN feed_record fr ON fr.transaction_id = ft.transaction_id
        WHERE ft.transaction_id = $1
        ${farmCondition}`,
       values
@@ -396,6 +404,28 @@ export async function updateFinancialTransaction(req, res, next) {
       });
     }
 
+    const linkedSale = await pool.query(
+      "SELECT sale_id FROM sale WHERE transaction_id = $1",
+      [id],
+    );
+
+    if (linkedSale.rows.length > 0) {
+      return res.status(409).json({
+        message: "This income belongs to a sale. Edit it from the Sales page so both records stay synchronized.",
+      });
+    }
+
+    const linkedFeed = await pool.query(
+      "SELECT feed_record_id FROM feed_record WHERE transaction_id = $1",
+      [id],
+    );
+
+    if (linkedFeed.rows.length > 0) {
+      return res.status(409).json({
+        message: "This expense belongs to a feed record. Edit it from the Feed page so both records stay synchronized.",
+      });
+    }
+
     const {
       transaction_type,
       category,
@@ -540,6 +570,38 @@ export async function deleteFinancialTransaction(req, res, next) {
     if (!/^\d+$/.test(id)) {
       return res.status(400).json({
         message: "Invalid transaction ID.",
+      });
+    }
+
+    const linkedSale = await pool.query(
+      `SELECT s.sale_id
+       FROM sale s
+       JOIN financial_transaction ft
+         ON ft.transaction_id = s.transaction_id
+       WHERE s.transaction_id = $1
+         AND ($2 = 'ADMINISTRATOR' OR ft.farm_id = $3)`,
+      [id, req.user.role, req.user.farm_id ?? null],
+    );
+
+    if (linkedSale.rows.length > 0) {
+      return res.status(409).json({
+        message: "This income belongs to a sale. Delete the sale from the Sales page so both records are removed together.",
+      });
+    }
+
+    const linkedFeed = await pool.query(
+      `SELECT fr.feed_record_id
+       FROM feed_record fr
+       JOIN financial_transaction ft
+         ON ft.transaction_id = fr.transaction_id
+       WHERE fr.transaction_id = $1
+         AND ($2 = 'ADMINISTRATOR' OR ft.farm_id = $3)`,
+      [id, req.user.role, req.user.farm_id ?? null],
+    );
+
+    if (linkedFeed.rows.length > 0) {
+      return res.status(409).json({
+        message: "This expense belongs to a feed record. Delete the record from the Feed page so both records are removed together.",
       });
     }
 

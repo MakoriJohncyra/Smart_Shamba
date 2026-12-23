@@ -519,8 +519,18 @@ function HealthVaccinationReport({ data }) {
 export default function ReportsPage() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
+  const canViewFinancialReport = [
+    "ADMINISTRATOR",
+    "FARM_OWNER",
+    "FARM_MANAGER",
+  ].includes(user?.role);
+  const availableReportTypes = REPORT_TYPES.filter(
+    (type) => type.id !== "farm-overview" || canViewFinancialReport,
+  );
 
-  const [reportType, setReportType] = useState("farm-overview");
+  const [reportType, setReportType] = useState(
+    canViewFinancialReport ? "farm-overview" : "animal-population",
+  );
   const [draftFilters, setDraftFilters] = useState(INITIAL_FILTERS);
   const [filters, setFilters] = useState(INITIAL_FILTERS);
   const [report, setReport] = useState(null);
@@ -657,7 +667,7 @@ const [sidebarOpen, setSidebarOpen] = useState(false);
           </section>
 
           <div className="reports-tabs" role="tablist">
-            {REPORT_TYPES.map((type) => (
+            {availableReportTypes.map((type) => (
               <button
                 key={type.id}
                 type="button"

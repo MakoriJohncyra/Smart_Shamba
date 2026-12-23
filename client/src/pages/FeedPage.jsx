@@ -25,6 +25,7 @@ import RecordFeedModal from "../components/feed/RecordFeedModal";
 import FeedingScheduleModal from "../components/feed/FeedingScheduleModal";
 
 import { useAuth } from "../context/AuthContext";
+import { hasPermission, PERMISSIONS } from "../utils/permissions";
 import { getAnimals } from "../services/herd.service";
 import {
   getFeedRecords,
@@ -148,6 +149,7 @@ export default function FeedPage() {
   const [success, setSuccess] = useState("");
 
   const isAdmin = user?.role === "ADMINISTRATOR";
+  const canRecord = hasPermission(user, PERMISSIONS.RECORD_FEED);
   const canManage = canManageFeed(user?.role);
   const canDelete = canDeleteFeed(user?.role);
 
@@ -429,22 +431,22 @@ export default function FeedPage() {
               </button>
 
               {canManage && (
-                <>
-                  <button
-                    type="button"
-                    className="milk-reset-button"
-                    onClick={() => handleOpenSchedule()}
-                  >
-                    <FiClock /> Set Schedule
-                  </button>
-                  <button
-                    type="button"
-                    className="milk-apply-button"
-                    onClick={handleOpenCreate}
-                  >
-                    <FiPlus /> Record Feed
-                  </button>
-                </>
+                <button
+                  type="button"
+                  className="milk-reset-button"
+                  onClick={() => handleOpenSchedule()}
+                >
+                  <FiClock /> Set Schedule
+                </button>
+              )}
+              {canRecord && (
+                <button
+                  type="button"
+                  className="milk-apply-button"
+                  onClick={handleOpenCreate}
+                >
+                  <FiPlus /> Record Feed
+                </button>
               )}
             </div>
           </div>

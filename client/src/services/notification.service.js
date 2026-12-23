@@ -33,6 +33,15 @@ export async function getUnreadNotificationCount(params = {}) {
   return response.data.unread_count;
 }
 
+// Get total, unread, and read counts from the same scope.
+export async function getNotificationStats(params = {}) {
+  const response = await api.get("/notifications/stats", {
+    params: cleanFilters(params),
+  });
+
+  return response.data;
+}
+
 // Create a notification.
 export async function createNotification(data) {
   const response = await api.post("/notifications", data);

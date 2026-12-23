@@ -8,6 +8,7 @@ import {
   FiUsers,
   FiEye,
   FiEdit2,
+  FiAlertTriangle,
 } from "react-icons/fi";
 import {
   hasPermission,
@@ -20,6 +21,7 @@ import MobileNavigation from "../components/dashboard/MobileNavigation";
 import AddAnimalModal from "../components/herd/AddAnimalModal";
 import AnimalDetailsModal from "../components/herd/AnimalDetailsModal";
 import EditAnimalModal from "../components/herd/EditAnimalModal";
+import MarkDeceasedModal from "../components/herd/MarkDeceasedModal";
 import { useAuth } from "../context/AuthContext";
 
 export default function HerdPage() {
@@ -36,6 +38,7 @@ export default function HerdPage() {
   const [showAddModal, setShowAddModal] = useState(false);
   const [selectedAnimalId, setSelectedAnimalId] = useState(null);
   const [selectedAnimalToEdit, setSelectedAnimalToEdit] = useState(null);
+  const [selectedAnimalToDecease, setSelectedAnimalToDecease] = useState(null);
 
   const canAddAnimals = hasPermission(
   user,
@@ -271,6 +274,7 @@ const canEditAnimals = hasPermission(
                   <option value="ALL">All Statuses</option>
                   <option value="ACTIVE">Active</option>
                   <option value="INACTIVE">Inactive</option>
+                  <option value="DECEASED">Deceased</option>
                 </select>
               </div>
             </div>
@@ -342,7 +346,9 @@ const canEditAnimals = hasPermission(
                             className={`herd-status ${
                               animal.status === "ACTIVE"
                                 ? "active"
-                                : "inactive"
+                                : animal.status === "DECEASED"
+                                  ? "deceased"
+                                  : "inactive"
                             }`}
                           >
                             {animal.status || "Unknown"}
@@ -364,17 +370,34 @@ const canEditAnimals = hasPermission(
                             </button>
 
                             {canEditAnimals && (
-                              <button
-                                type="button"
-                                className="herd-edit-button"
-                                title="Edit animal"
-                                onClick={() =>
-                                  setSelectedAnimalToEdit(animal)
-                                }
-                              >
-                                <FiEdit2 />
-                                Edit
-                              </button>
+                              <>
+                                <button
+                                  type="button"
+                                  className="herd-edit-button"
+                                  title="Edit animal"
+                                  onClick={() =>
+                                    setSelectedAnimalToEdit(animal)
+                                  }
+                                >
+                                  <FiEdit2 />
+                                  Edit
+                                </button>
+                                <button
+                                  type="button"
+                                  className="herd-deceased-button"
+                                  title={animal.status === "DECEASED"
+                                    ? "Edit death record"
+                                    : "Mark animal as deceased"}
+                                  onClick={() =>
+                                    setSelectedAnimalToDecease(animal)
+                                  }
+                                >
+                                  <FiAlertTriangle />
+                                  {animal.status === "DECEASED"
+                                    ? "Death Record"
+                                    : "Mark Deceased"}
+                                </button>
+                              </>
                             )}
                           </div>
                         </td>
@@ -402,12 +425,20 @@ const canEditAnimals = hasPermission(
         )}
 
         {canEditAnimals && selectedAnimalToEdit && (
-  <EditAnimalModal
-    animal={selectedAnimalToEdit}
-    onClose={() => setSelectedAnimalToEdit(null)}
-    onAnimalUpdated={handleAnimalUpdated}
-  />
-)}
+          <EditAnimalModal
+            animal={selectedAnimalToEdit}
+            onClose={() => setSelectedAnimalToEdit(null)}
+            onAnimalUpdated={handleAnimalUpdated}
+          />
+        )}
+
+        {canEditAnimals && selectedAnimalToDecease && (
+          <MarkDeceasedModal
+            animal={selectedAnimalToDecease}
+            onClose={() => setSelectedAnimalToDecease(null)}
+            onAnimalUpdated={handleAnimalUpdated}
+          />
+        )}
 
         <MobileNavigation />
       </main>
