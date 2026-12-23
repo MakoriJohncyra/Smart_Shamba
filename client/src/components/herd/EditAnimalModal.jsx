@@ -71,7 +71,10 @@ export default function EditAnimalModal({
         breed: formData.breed.trim() || null,
         sex: formData.sex,
         date_of_birth: formData.date_of_birth || null,
-        status: formData.status,
+        // An unchanged deceased status is managed only by the death-record endpoint.
+        ...(animal.status === "DECEASED" && formData.status === "DECEASED"
+          ? {}
+          : { status: formData.status }),
       };
 
       const response = await updateAnimal(animal.animal_id, payload);
@@ -222,7 +225,16 @@ export default function EditAnimalModal({
               >
                 <option value="ACTIVE">Active</option>
                 <option value="INACTIVE">Inactive</option>
+                {animal.status === "DECEASED" && (
+                  <option value="DECEASED">Deceased</option>
+                )}
               </select>
+              {animal.status === "DECEASED" && formData.status === "DECEASED" && (
+                <small className="herd-field-help">
+                  Use Death Record to correct the death details. Choose Active or
+                  Inactive to reactivate the animal and clear those details.
+                </small>
+              )}
             </div>
           </div>
 

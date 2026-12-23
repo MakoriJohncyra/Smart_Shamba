@@ -24,6 +24,7 @@ import MobileNavigation from "../components/dashboard/MobileNavigation";
 import RecordMilkModal from "../components/milk/RecordMilkModal";
 
 import { useAuth } from "../context/AuthContext";
+import { hasPermission, PERMISSIONS } from "../utils/permissions";
 
 import { getAnimals } from "../services/herd.service";
 
@@ -105,6 +106,8 @@ export default function MilkPage() {
 
   const [showRecordModal, setShowRecordModal] = useState(false);
   const [selectedRecord, setSelectedRecord] = useState(null);
+
+  const canRecordMilk = hasPermission(user, PERMISSIONS.RECORD_MILK);
 
   const canManageMilk = [
     "ADMINISTRATOR",
@@ -282,7 +285,7 @@ export default function MilkPage() {
               </p>
             </div>
 
-            {canManageMilk && (
+            {canRecordMilk && (
               <button
                 type="button"
                 className="herd-add-button"
@@ -622,7 +625,7 @@ export default function MilkPage() {
                     : "Try changing your search or filters."}
                 </p>
 
-                {canManageMilk && records.length === 0 && (
+                {canRecordMilk && records.length === 0 && (
                   <button
                     type="button"
                     className="herd-add-button"

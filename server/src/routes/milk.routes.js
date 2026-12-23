@@ -30,7 +30,7 @@ router.get("/:id", getMilkRecordById);
 // Create milk records
 router.post(
   "/",
-  allowRoles("ADMINISTRATOR", "FARM_OWNER", "FARM_MANAGER"),
+  allowRoles("ADMINISTRATOR", "FARM_OWNER", "FARM_MANAGER", "FARM_WORKER"),
   createMilkRecord,
 );
 

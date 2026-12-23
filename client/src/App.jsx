@@ -1,4 +1,5 @@
 
+import { lazy, Suspense } from "react";
 import {
   BrowserRouter,
   Routes,
@@ -12,30 +13,39 @@ import ForgotPasswordPage from "./pages/ForgotPasswordPage";
 import ResetPasswordPage from "./pages/ResetPasswordPage";
 import AcceptInvitationPage from "./pages/AcceptInvitationPage";
 
-import DashboardPage from "./pages/DashboardPage";
-import HerdPage from "./pages/HerdPage";
-import OperationsPage from "./pages/OperationsPage";
-import MilkPage from "./pages/MilkPage";
-import FeedPage from "./pages/FeedPage";
-import BreedingPage from "./pages/BreedingPage";
-import HealthPage from "./pages/HealthPage";
-import GrowthPage from "./pages/GrowthPage";
-import CalvesPage from "./pages/CalvesPage";
-import ReportsPage from "./pages/ReportsPage";
-import StaffPage from "./pages/StaffPage";
-import FinancePage from "./pages/FinancePage";
-import SalesPage from "./pages/SalesPage";
-import NotificationsPage from "./pages/NotificationsPage";
-import SettingsPage from "./pages/SettingsPage";
-import HelpPage from "./pages/HelpPage";
 import ErrorPage from "./pages/ErrorPage";
 import ProtectedRoute from "./components/ProtectedRoute";
 import { PERMISSIONS } from "./utils/permissions";
 
+const DashboardPage = lazy(() => import("./pages/DashboardPage"));
+const HerdPage = lazy(() => import("./pages/HerdPage"));
+const OperationsPage = lazy(() => import("./pages/OperationsPage"));
+const MilkPage = lazy(() => import("./pages/MilkPage"));
+const FeedPage = lazy(() => import("./pages/FeedPage"));
+const BreedingPage = lazy(() => import("./pages/BreedingPage"));
+const HealthPage = lazy(() => import("./pages/HealthPage"));
+const GrowthPage = lazy(() => import("./pages/GrowthPage"));
+const CalvesPage = lazy(() => import("./pages/CalvesPage"));
+const ReportsPage = lazy(() => import("./pages/ReportsPage"));
+const StaffPage = lazy(() => import("./pages/StaffPage"));
+const FinancePage = lazy(() => import("./pages/FinancePage"));
+const SalesPage = lazy(() => import("./pages/SalesPage"));
+const NotificationsPage = lazy(() => import("./pages/NotificationsPage"));
+const SettingsPage = lazy(() => import("./pages/SettingsPage"));
+const HelpPage = lazy(() => import("./pages/HelpPage"));
+
 export default function App() {
   return (
     <BrowserRouter>
-      <Routes>
+      <Suspense
+        fallback={(
+          <div className="route-loading" role="status" aria-live="polite">
+            <div className="dashboard-loader" />
+            <p>Loading page...</p>
+          </div>
+        )}
+      >
+        <Routes>
         {/* Public authentication routes */}
         <Route path="/login" element={<AuthPage />} />
         <Route path="/register" element={<RegisterFarmPage />} />
@@ -222,7 +232,8 @@ export default function App() {
           path="*"
           element={<ErrorPage status={404} />}
         />
-      </Routes>
+        </Routes>
+      </Suspense>
     </BrowserRouter>
   );
 }

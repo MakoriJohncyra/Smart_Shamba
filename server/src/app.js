@@ -20,6 +20,11 @@ import excelRoutes from "./routes/excel.routes.js";
 import userRoutes from "./routes/user.routes.js";
 import staffRoutes from "./routes/staff.routes.js";
 import supportRoutes from "./routes/support.routes.js";
+import { syncNotificationsAfterFarmWrite } from "./services/notification.service.js";
+import {
+  apiErrorHandler,
+  apiNotFound,
+} from "./middleware/error.mildware.js";
 
 const app = express();
 
@@ -32,6 +37,9 @@ app.use(
 
 // Request parsing
 app.use(express.json({ limit: "10mb" }));
+
+// Generate due in-app alerts after relevant farm records change successfully.
+app.use(syncNotificationsAfterFarmWrite);
 
 // API Routes
 app.use("/api/v1/auth", authRoutes);
@@ -71,5 +79,8 @@ app.get("/api/v1/status", (req, res) => {
     message: "Smart Shamba API is operational",
   });
 });
+
+app.use("/api/v1", apiNotFound);
+app.use(apiErrorHandler);
 
 export default app;

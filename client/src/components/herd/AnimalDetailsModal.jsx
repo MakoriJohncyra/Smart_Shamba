@@ -170,7 +170,7 @@ export default function AnimalDetailsModal({ animalId, onClose }) {
               <div>
                 <h3>{animal.name || "Unnamed Animal"}</h3>
                 <p>Tag: {animal.tag_number} · {totalRecords} linked records</p>
-                <span className={`animal-details-status ${animal.status === "ACTIVE" ? "active" : "inactive"}`}>{animal.status || "UNKNOWN"}</span>
+                <span className={`animal-details-status ${animal.status === "ACTIVE" ? "active" : animal.status === "DECEASED" ? "deceased" : "inactive"}`}>{animal.status || "UNKNOWN"}</span>
               </div>
             </div>
 
@@ -196,6 +196,16 @@ export default function AnimalDetailsModal({ animalId, onClose }) {
             <div className="history-tab-content" role="tabpanel">
               {activeTab === "overview" && (
                 <>
+                  {animal.status === "DECEASED" && (
+                    <div className="animal-details-section deceased-details-section">
+                      <h3>Death record</h3>
+                      <div className="animal-details-grid">
+                        <DetailItem label="Date of Death" value={formatDate(animal.death_date)} />
+                        <DetailItem label="Cause of Death" value={animal.cause_of_death} />
+                        <DetailItem label="Additional Notes" value={animal.death_notes} />
+                      </div>
+                    </div>
+                  )}
                   <div className="animal-details-section">
                     <h3>Identification & parentage</h3>
                     <div className="animal-details-grid">

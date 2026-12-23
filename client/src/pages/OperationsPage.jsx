@@ -12,6 +12,7 @@ import {
 } from "react-icons/fi";
 
 import { useAuth } from "../context/AuthContext";
+import { hasPermission, PERMISSIONS } from "../utils/permissions";
 import { getMilkRecords } from "../services/milk.service";
 import { getFeedRecords } from "../services/feed.service";
 
@@ -72,6 +73,9 @@ export default function OperationsPage() {
   const [error, setError] = useState("");
 
   const today = getLocalDate();
+  const canRecordMilk = hasPermission(user, PERMISSIONS.RECORD_MILK);
+  const canRecordFeed = hasPermission(user, PERMISSIONS.RECORD_FEED);
+  const canManageHerd = hasPermission(user, PERMISSIONS.UPDATE_ANIMAL);
 
   const loadOperations = useCallback(async () => {
     try {
@@ -315,8 +319,10 @@ export default function OperationsPage() {
                         <FiDroplet size={21} />
                       </div>
                       <div>
-                        <strong>Record Milk Production</strong>
-                        <span>Record daily milk collection</span>
+                        <strong>{canRecordMilk ? "Record Milk Production" : "View Milk Production"}</strong>
+                        <span>{canRecordMilk
+                          ? "Record daily milk collection"
+                          : "Review daily milk collection"}</span>
                       </div>
                       <FiArrowRight size={19} />
                     </Link>
@@ -326,8 +332,10 @@ export default function OperationsPage() {
                         <FiPackage size={21} />
                       </div>
                       <div>
-                        <strong>Record Feed Activity</strong>
-                        <span>Record animal or farm-wide feeding</span>
+                        <strong>{canRecordFeed ? "Record Feed Activity" : "View Feed Activity"}</strong>
+                        <span>{canRecordFeed
+                          ? "Record animal or farm-wide feeding"
+                          : "Review animal or farm-wide feeding"}</span>
                       </div>
                       <FiArrowRight size={19} />
                     </Link>
@@ -338,7 +346,9 @@ export default function OperationsPage() {
                       </div>
                       <div>
                         <strong>View Livestock</strong>
-                        <span>View and manage farm animals</span>
+                        <span>{canManageHerd
+                          ? "View and manage farm animals"
+                          : "View animal records and history"}</span>
                       </div>
                       <FiArrowRight size={19} />
                     </Link>

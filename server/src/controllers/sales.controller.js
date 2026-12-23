@@ -1,6 +1,12 @@
 import { pool } from "../config/db.js";
 import { logAudit } from "../services/audit.service.js";
 
+function getSaleIncomeDescription(productDescription, buyerName) {
+  return `Sale: ${productDescription.trim()}${
+    buyerName?.trim() ? ` — Buyer: ${buyerName.trim()}` : ""
+  }`;
+}
+
 export async function getSales(req, res, next) {
   try {
     const {
@@ -401,37 +407,73 @@ export async function createSale(req, res, next) {
       finalAnimalId = animal_id;
     }
 
-    // Insert sale
-    const result = await pool.query(
-      `INSERT INTO sale (
-        farm_id,
-        animal_id,
-        product_description,
-        quantity,
-        unit,
-        unit_price,
-        total_amount,
-        buyer_name,
-        sale_date,
-        recorded_by
-      )
-      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
-      RETURNING *`,
-      [
-        targetFarmId,
-        finalAnimalId,
-        product_description.trim(),
-        quantity,
-        unit.trim(),
-        unit_price,
-        totalAmount,
-        buyer_name?.trim() || null,
-        finalDate,
-        req.user.user_id,
-      ]
-    );
+    // A sale and its income must succeed or fail together.
+    const client = await pool.connect();
+    let sale;
 
-    const sale = result.rows[0];
+    try {
+      await client.query("BEGIN");
+
+      const incomeResult = await client.query(
+        `INSERT INTO financial_transaction (
+          farm_id,
+          transaction_type,
+          category,
+          amount,
+          transaction_date,
+          description,
+          recorded_by
+        )
+        VALUES ($1, 'INCOME', 'Sales', $2, $3, $4, $5)
+        RETURNING *`,
+        [
+          targetFarmId,
+          totalAmount,
+          finalDate,
+          getSaleIncomeDescription(product_description, buyer_name),
+          req.user.user_id,
+        ],
+      );
+
+      const saleResult = await client.query(
+        `INSERT INTO sale (
+          farm_id,
+          transaction_id,
+          animal_id,
+          product_description,
+          quantity,
+          unit,
+          unit_price,
+          total_amount,
+          buyer_name,
+          sale_date,
+          recorded_by
+        )
+        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
+        RETURNING *`,
+        [
+          targetFarmId,
+          incomeResult.rows[0].transaction_id,
+          finalAnimalId,
+          product_description.trim(),
+          quantity,
+          unit.trim(),
+          unit_price,
+          totalAmount,
+          buyer_name?.trim() || null,
+          finalDate,
+          req.user.user_id,
+        ],
+      );
+
+      await client.query("COMMIT");
+      sale = saleResult.rows[0];
+    } catch (error) {
+      await client.query("ROLLBACK");
+      throw error;
+    } finally {
+      client.release();
+    }
 
     // Audit log
     await logAudit({
@@ -646,32 +688,88 @@ export async function updateSale(req, res, next) {
       }
     }
 
-    const result = await pool.query(
-      `UPDATE sale
-       SET animal_id = $1,
-           product_description = $2,
-           quantity = $3,
-           unit = $4,
-           unit_price = $5,
-           total_amount = $6,
-           buyer_name = $7,
-           sale_date = $8
-       WHERE sale_id = $9
-       RETURNING *`,
-      [
-        finalAnimalId,
-        finalDescription.trim(),
-        finalQuantity,
-        finalUnit.trim(),
-        finalUnitPrice,
-        totalAmount,
-        finalBuyerName?.trim() || null,
-        finalDate,
-        id,
-      ]
-    );
+    const client = await pool.connect();
+    let updated;
 
-    const updated = result.rows[0];
+    try {
+      await client.query("BEGIN");
+
+      let transactionId = existing.transaction_id;
+      const incomeDescription = getSaleIncomeDescription(
+        finalDescription,
+        finalBuyerName,
+      );
+
+      if (transactionId) {
+        await client.query(
+          `UPDATE financial_transaction
+           SET transaction_type = 'INCOME',
+               category = 'Sales',
+               amount = $1,
+               transaction_date = $2,
+               description = $3
+           WHERE transaction_id = $4`,
+          [totalAmount, finalDate, incomeDescription, transactionId],
+        );
+      } else {
+        const incomeResult = await client.query(
+          `INSERT INTO financial_transaction (
+            farm_id,
+            transaction_type,
+            category,
+            amount,
+            transaction_date,
+            description,
+            recorded_by
+          )
+          VALUES ($1, 'INCOME', 'Sales', $2, $3, $4, $5)
+          RETURNING transaction_id`,
+          [
+            existing.farm_id,
+            totalAmount,
+            finalDate,
+            incomeDescription,
+            req.user.user_id,
+          ],
+        );
+        transactionId = incomeResult.rows[0].transaction_id;
+      }
+
+      const result = await client.query(
+        `UPDATE sale
+         SET transaction_id = $1,
+             animal_id = $2,
+             product_description = $3,
+             quantity = $4,
+             unit = $5,
+             unit_price = $6,
+             total_amount = $7,
+             buyer_name = $8,
+             sale_date = $9
+         WHERE sale_id = $10
+         RETURNING *`,
+        [
+          transactionId,
+          finalAnimalId,
+          finalDescription.trim(),
+          finalQuantity,
+          finalUnit.trim(),
+          finalUnitPrice,
+          totalAmount,
+          finalBuyerName?.trim() || null,
+          finalDate,
+          id,
+        ],
+      );
+
+      await client.query("COMMIT");
+      updated = result.rows[0];
+    } catch (error) {
+      await client.query("ROLLBACK");
+      throw error;
+    } finally {
+      client.release();
+    }
 
     await logAudit({
       user_id: req.user.user_id,
@@ -712,24 +810,46 @@ export async function deleteSale(req, res, next) {
       });
     }
 
-    const result = await pool.query(
-      `DELETE FROM sale
-       WHERE sale_id = $1
-         AND (
-           $2 = 'ADMINISTRATOR'
-           OR farm_id = $3
-         )
-       RETURNING *`,
-      [id, req.user.role, req.user.farm_id ?? null]
-    );
+    const client = await pool.connect();
+    let deleted;
 
-    if (result.rows.length === 0) {
-      return res.status(404).json({
-        message: "Sale record not found or you do not have permission to delete it.",
-      });
+    try {
+      await client.query("BEGIN");
+
+      const result = await client.query(
+        `DELETE FROM sale
+         WHERE sale_id = $1
+           AND (
+             $2 = 'ADMINISTRATOR'
+             OR farm_id = $3
+           )
+         RETURNING *`,
+        [id, req.user.role, req.user.farm_id ?? null],
+      );
+
+      if (result.rows.length === 0) {
+        await client.query("ROLLBACK");
+        return res.status(404).json({
+          message: "Sale record not found or you do not have permission to delete it.",
+        });
+      }
+
+      deleted = result.rows[0];
+
+      if (deleted.transaction_id) {
+        await client.query(
+          "DELETE FROM financial_transaction WHERE transaction_id = $1",
+          [deleted.transaction_id],
+        );
+      }
+
+      await client.query("COMMIT");
+    } catch (error) {
+      await client.query("ROLLBACK");
+      throw error;
+    } finally {
+      client.release();
     }
-
-    const deleted = result.rows[0];
 
     await logAudit({
       user_id: req.user.user_id,

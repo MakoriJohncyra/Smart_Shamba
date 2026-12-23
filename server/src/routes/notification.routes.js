@@ -8,6 +8,7 @@ import {
   markNotificationAsRead,
   markAllNotificationsAsRead,
   getUnreadNotificationCount,
+  getNotificationStats,
   deleteNotification,
 } from "../controllers/notification.controller.js";
 
@@ -21,6 +22,7 @@ router.use(authenticateToken);
 
 // Read operations
 router.get("/unread-count", getUnreadNotificationCount);
+router.get("/stats", getNotificationStats);
 router.get("/", getNotifications);
 router.get("/:id", getNotificationById);
 

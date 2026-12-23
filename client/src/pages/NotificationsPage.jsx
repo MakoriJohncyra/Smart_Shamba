@@ -7,9 +7,6 @@ import {
   FiTrash2,
   FiRefreshCw,
   FiFilter,
-  FiMail,
-  FiMessageSquare,
-  FiSmartphone,
   FiAlertCircle,
   FiX,
   FiChevronLeft,
@@ -26,7 +23,7 @@ import { useAuth } from "../context/AuthContext";
 
 import {
   getNotifications,
-  getUnreadNotificationCount,
+  getNotificationStats,
   markNotificationAsRead,
   markAllNotificationsAsRead,
   deleteNotification,
@@ -38,14 +35,6 @@ const CHANNELS = {
   IN_APP: {
     label: "In-app",
     icon: FiBell,
-  },
-  SMS: {
-    label: "SMS",
-    icon: FiSmartphone,
-  },
-  EMAIL: {
-    label: "Email",
-    icon: FiMail,
   },
 };
 
@@ -69,6 +58,15 @@ function formatDate(value) {
   return date.toLocaleString("en-KE", {
     dateStyle: "medium",
     timeStyle: "short",
+  });
+}
+
+function formatDueDate(value) {
+  const date = new Date(`${String(value).slice(0, 10)}T00:00:00`);
+  if (Number.isNaN(date.getTime())) return "Due date unavailable";
+
+  return date.toLocaleDateString("en-KE", {
+    dateStyle: "medium",
   });
 }
 
@@ -126,6 +124,13 @@ function NotificationCard({
         <div className="notification-card-meta">
           <NotificationChannel channel={notification.channel} />
 
+          {notification.due_date && (
+            <span className="notification-date notification-due-date">
+              <FiClock size={13} />
+              Due {formatDueDate(notification.due_date)}
+            </span>
+          )}
+
           <span className="notification-date">
             <FiClock size={13} />
             {formatDate(notification.created_at)}
@@ -166,7 +171,11 @@ export default function NotificationsPage() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
   const [notifications, setNotifications] = useState([]);
-  const [unreadCount, setUnreadCount] = useState(0);
+  const [stats, setStats] = useState({
+    total_count: 0,
+    unread_count: 0,
+    read_count: 0,
+  });
   const [pagination, setPagination] = useState({
     total: 0,
     page: 1,
@@ -176,7 +185,6 @@ export default function NotificationsPage() {
 
   const [filters, setFilters] = useState({
     is_read: "",
-    channel: "",
   });
 
   const [page, setPage] = useState(1);
@@ -199,15 +207,14 @@ export default function NotificationsPage() {
       setError("");
 
       try {
-        const [notificationResponse, unreadResponse] =
+        const [notificationResponse, statsResponse] =
           await Promise.all([
             getNotifications({
               page,
               limit: PAGE_SIZE,
               is_read: filters.is_read,
-              channel: filters.channel,
             }),
-            getUnreadNotificationCount(),
+            getNotificationStats(),
           ]);
 
         setNotifications(
@@ -223,7 +230,11 @@ export default function NotificationsPage() {
           },
         );
 
-        setUnreadCount(Number(unreadResponse) || 0);
+        setStats({
+          total_count: Number(statsResponse.total_count) || 0,
+          unread_count: Number(statsResponse.unread_count) || 0,
+          read_count: Number(statsResponse.read_count) || 0,
+        });
       } catch (requestError) {
         setError(
           getErrorMessage(
@@ -257,7 +268,6 @@ export default function NotificationsPage() {
   const clearFilters = () => {
     setFilters({
       is_read: "",
-      channel: "",
     });
     setPage(1);
   };
@@ -269,6 +279,7 @@ export default function NotificationsPage() {
 
     try {
       await markNotificationAsRead(id);
+      window.dispatchEvent(new Event("smart-shamba:notifications-changed"));
 
       setSuccess("Notification marked as read.");
       await loadNotifications(true);
@@ -293,6 +304,7 @@ export default function NotificationsPage() {
 
     try {
       await markAllNotificationsAsRead();
+      window.dispatchEvent(new Event("smart-shamba:notifications-changed"));
 
       setSuccess("All your notifications have been marked as read.");
       await loadNotifications(true);
@@ -323,6 +335,7 @@ export default function NotificationsPage() {
 
     try {
       await deleteNotification(id);
+      window.dispatchEvent(new Event("smart-shamba:notifications-changed"));
 
       setSuccess("Notification deleted successfully.");
 
@@ -351,10 +364,9 @@ export default function NotificationsPage() {
   );
 
   const totalNotifications = Number(pagination.total) || 0;
-  const readCount = Math.max(
-    0,
-    totalNotifications - unreadCount,
-  );
+  const totalCount = stats.total_count;
+  const unreadCount = stats.unread_count;
+  const readCount = stats.read_count;
 
   return (
     <div className="dashboard-layout notifications-page">
@@ -447,7 +459,7 @@ export default function NotificationsPage() {
               </div>
               <div>
                 <span>Total notifications</span>
-                <strong>{totalNotifications}</strong>
+                <strong>{totalCount}</strong>
                 <small>Notifications in your account</small>
               </div>
             </div>
@@ -483,7 +495,7 @@ export default function NotificationsPage() {
                   Notification history
                 </h2>
                 <p>
-                  Filter your notifications by status or delivery channel.
+                  Filter your in-app notifications by read status.
                 </p>
               </div>
 
@@ -491,7 +503,7 @@ export default function NotificationsPage() {
                 type="button"
                 className="notifications-clear-button"
                 onClick={clearFilters}
-                disabled={!filters.is_read && !filters.channel}
+                disabled={!filters.is_read}
               >
                 Clear filters
               </button>
@@ -514,22 +526,6 @@ export default function NotificationsPage() {
                 </select>
               </div>
 
-              <div className="notifications-field">
-                <label htmlFor="notification-channel-filter">
-                  Channel
-                </label>
-                <select
-                  id="notification-channel-filter"
-                  name="channel"
-                  value={filters.channel}
-                  onChange={handleFilterChange}
-                >
-                  <option value="">All channels</option>
-                  <option value="IN_APP">In-app</option>
-                  <option value="SMS">SMS</option>
-                  <option value="EMAIL">Email</option>
-                </select>
-              </div>
             </div>
 
             <div className="notifications-list-heading">
@@ -552,11 +548,11 @@ export default function NotificationsPage() {
                 </div>
                 <h3>No notifications found</h3>
                 <p>
-                  {filters.is_read || filters.channel
+                  {filters.is_read
                     ? "Try changing your filters to see more notifications."
                     : "You are all caught up. New notifications will appear here."}
                 </p>
-                {(filters.is_read || filters.channel) && (
+                {(filters.is_read) && (
                   <button
                     type="button"
                     className="notifications-secondary-button"

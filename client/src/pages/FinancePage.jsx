@@ -874,30 +874,48 @@ export default function FinancePage() {
                         {canManageTransactions && (
                           <td>
                             <div className="finance-row-actions">
-                              <button
-                                type="button"
-                                className="finance-action-edit"
-                                onClick={() =>
-                                  openEditForm(transaction)
-                                }
-                                title="Edit transaction"
-                                aria-label="Edit transaction"
-                              >
-                                <FiEdit2 size={16} />
-                              </button>
-
-                              {canDeleteTransactions && (
-                                <button
-                                  type="button"
-                                  className="finance-action-delete"
-                                  onClick={() =>
-                                    handleDelete(transaction)
-                                  }
-                                  title="Delete transaction"
-                                  aria-label="Delete transaction"
+                              {transaction.sale_id ? (
+                                <span
+                                  className="finance-linked-note"
+                                  title="Edit or delete this income through its sale"
                                 >
-                                  <FiTrash2 size={16} />
-                                </button>
+                                  Managed in Sales
+                                </span>
+                              ) : transaction.feed_record_id ? (
+                                <span
+                                  className="finance-linked-note"
+                                  title="Edit or delete this expense through its feed record"
+                                >
+                                  Managed in Feed
+                                </span>
+                              ) : (
+                                <>
+                                  <button
+                                    type="button"
+                                    className="finance-action-edit"
+                                    onClick={() =>
+                                      openEditForm(transaction)
+                                    }
+                                    title="Edit transaction"
+                                    aria-label="Edit transaction"
+                                  >
+                                    <FiEdit2 size={16} />
+                                  </button>
+
+                                  {canDeleteTransactions && (
+                                    <button
+                                      type="button"
+                                      className="finance-action-delete"
+                                      onClick={() =>
+                                        handleDelete(transaction)
+                                      }
+                                      title="Delete transaction"
+                                      aria-label="Delete transaction"
+                                    >
+                                      <FiTrash2 size={16} />
+                                    </button>
+                                  )}
+                                </>
                               )}
                             </div>
                           </td>

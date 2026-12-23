@@ -31,6 +31,15 @@ export const updateAnimal = async (animalId, animalData) => {
   return response.data;
 };
 
+// Record or correct an animal's death without deleting its history.
+export const markAnimalDeceased = async (animalId, deathData) => {
+  const response = await api.patch(
+    `/animals/${animalId}/deceased`,
+    deathData,
+  );
+  return response.data;
+};
+
 // Upload or replace an animal photo through the authenticated backend.
 export const uploadAnimalImage = async (animalId, file) => {
   const formData = new FormData();

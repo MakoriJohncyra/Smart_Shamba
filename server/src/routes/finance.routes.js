@@ -15,8 +15,9 @@ import { allowRoles } from "../middleware/role.middleware.js";
 
 const router = express.Router();
 
-// All financial routes require authentication
+// Financial data is restricted to farm management on both reads and writes.
 router.use(authenticateToken);
+router.use(allowRoles("ADMINISTRATOR", "FARM_OWNER", "FARM_MANAGER"));
 
 // Financial summaries and analytics
 router.get("/summary", getFinancialSummary);

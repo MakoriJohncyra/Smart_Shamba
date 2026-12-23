@@ -396,8 +396,47 @@ AND NOT EXISTS (
 -- 12. SALES
 -- ============================================================
 
+WITH sale_context AS (
+    SELECT
+        f.farm_id,
+        a.animal_id,
+        u.user_id
+    FROM farm f
+    JOIN animal a ON a.farm_id = f.farm_id
+    JOIN "user" u ON u.email = 'owner@smartshamba.test'
+    WHERE f.farm_name = 'Smart Shamba Demo Farm'
+    AND a.tag_number = 'SH001'
+    AND NOT EXISTS (
+        SELECT 1 FROM sale s
+        WHERE s.farm_id = f.farm_id
+          AND s.product_description = 'Fresh milk'
+          AND s.buyer_name = 'Demo Dairy Customer'
+          AND s.sale_date = CURRENT_DATE - 2
+    )
+), sale_income AS (
+    INSERT INTO financial_transaction (
+        farm_id,
+        transaction_type,
+        category,
+        amount,
+        transaction_date,
+        description,
+        recorded_by
+    )
+    SELECT
+        farm_id,
+        'INCOME',
+        'Sales',
+        7000.00,
+        CURRENT_DATE - 2,
+        'Sale: Fresh milk — Buyer: Demo Dairy Customer',
+        user_id
+    FROM sale_context
+    RETURNING transaction_id, farm_id
+)
 INSERT INTO sale (
     farm_id,
+    transaction_id,
     animal_id,
     product_description,
     quantity,
@@ -409,8 +448,9 @@ INSERT INTO sale (
     recorded_by
 )
 SELECT
-    f.farm_id,
-    a.animal_id,
+    c.farm_id,
+    i.transaction_id,
+    c.animal_id,
     'Fresh milk',
     100.00,
     'LITRES',
@@ -418,19 +458,9 @@ SELECT
     7000.00,
     'Demo Dairy Customer',
     CURRENT_DATE - 2,
-    u.user_id
-FROM farm f
-JOIN animal a ON a.farm_id = f.farm_id
-JOIN "user" u ON u.email = 'owner@smartshamba.test'
-WHERE f.farm_name = 'Smart Shamba Demo Farm'
-AND a.tag_number = 'SH001'
-AND NOT EXISTS (
-    SELECT 1 FROM sale s
-    WHERE s.farm_id = f.farm_id
-      AND s.product_description = 'Fresh milk'
-      AND s.buyer_name = 'Demo Dairy Customer'
-      AND s.sale_date = CURRENT_DATE - 2
-);
+    c.user_id
+FROM sale_context c
+JOIN sale_income i ON i.farm_id = c.farm_id;
 
 -- ============================================================
 -- 13. NOTIFICATIONS
